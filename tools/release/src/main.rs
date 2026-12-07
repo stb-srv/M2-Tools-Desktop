@@ -37,6 +37,13 @@ fn gh_api(path: &str, extra: &[&str]) -> String {
 
 /// Letztes Pfadsegment einer URL, %-dekodiert (wie
 /// `decodeURIComponent(new URL(u).pathname.split("/").pop())`).
+/// Asset-ID aus einem API-Link `https://api.github.com/repos/<o>/<r>/releases/assets/<id>`.
+fn asset_id_from_url(url: &str) -> Option<i64> {
+    let no_query = url.split(['?', '#']).next().unwrap_or(url);
+    let (_, tail) = no_query.rsplit_once("/releases/assets/")?;
+    tail.trim_end_matches('/').parse().ok()
+}
+
 fn file_name_from_url(url: &str) -> String {
     let no_query = url.split(['?', '#']).next().unwrap_or(url);
     let last = no_query.rsplit('/').next().unwrap_or("");
@@ -80,9 +87,17 @@ fn main() {
     if let Some(platforms) = manifest.get_mut("platforms").and_then(Value::as_object_mut) {
         for (platform, info) in platforms.iter_mut() {
             let url = info.get("url").and_then(Value::as_str).unwrap_or_default();
-            let filename = file_name_from_url(url);
-            let Some(id) = by_name.get(&filename) else {
-                fail(&format!("No release asset matches platform \"{platform}\"'s expected filename \"{filename}\"."));
+            // tauri-action liefert je nach Version Download-Links mit Dateinamen oder
+            // API-Links `…/releases/assets/<id>`; bei API-Links zählt die Asset-ID.
+            let id = match asset_id_from_url(url) {
+                Some(id) if assets.iter().any(|a| a.get("id").and_then(Value::as_i64) == Some(id)) => id,
+                _ => {
+                    let filename = file_name_from_url(url);
+                    match by_name.get(&filename) {
+                        Some(id) => *id,
+                        None => fail(&format!("No release asset matches platform \"{platform}\"'s expected filename \"{filename}\".")),
+                    }
+                }
             };
             info["url"] = Value::String(format!("https://api.github.com/repos/{repo}/releases/assets/{id}"));
         }
@@ -111,5 +126,29 @@ mod tests {
         );
         assert_eq!(file_name_from_url("https://x/a%20b.zip?x=1"), "a b.zip");
         assert_eq!(percent_decode("100%"), "100%");
+    }
+}
+
+#[cfg(test)]
+mod asset_url_tests {
+    use super::*;
+
+    #[test]
+    fn api_asset_url_yields_id() {
+        assert_eq!(asset_id_from_url("https://api.github.com/repos/o/r/releases/assets/845576671"), Some(845576671));
+        assert_eq!(asset_id_from_url("https://api.github.com/repos/o/r/releases/assets/12?x=1"), Some(12));
+    }
+
+    #[test]
+    fn download_url_has_no_id() {
+        assert_eq!(asset_id_from_url("https://github.com/o/r/releases/download/v1.0.4/M2Manager_1.0.4_x64-setup.exe"), None);
+    }
+
+    #[test]
+    fn download_url_yields_filename() {
+        assert_eq!(
+            file_name_from_url("https://github.com/o/r/releases/download/v1.0.4/M2Manager_1.0.4_x64-setup.exe"),
+            "M2Manager_1.0.4_x64-setup.exe"
+        );
     }
 }
