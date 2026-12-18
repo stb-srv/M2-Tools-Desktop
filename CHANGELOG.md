@@ -6,6 +6,12 @@ nach [SemVer](https://semver.org/) (`MAJOR.MINOR.PATCH`, solange < 1.0 gilt
 `MINOR` für neue Features, `PATCH` für reine Fixes). Für die vollständige
 Feature-Historie mit allen Details siehe `docs/archiv/STATUS.md`.
 
+## [Unveröffentlicht]
+
+### Hinzugefügt
+
+- **Handbuch: item_proto-Referenz**: Neue Seite unter „Items & Ausrüstung“ mit allen Typen, Subtypen, Flags, Boni (mit Zahlen-IDs der Datenbank), Value-Belegungen und einem durchgerechneten Beispiel (Waffe Vnum 21970).
+
 ## [1.0.4] - 2026-12-07
 
 ### Hinzugefügt
