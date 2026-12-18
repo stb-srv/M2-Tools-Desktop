@@ -18,6 +18,7 @@ pub const PAGES: Pages = &[
     ("build-deploy", include_str!("docs/uebersicht/build-deploy.md")),
     ("item-editor", include_str!("docs/items/item-editor.md")),
     ("item-proto-explorer", include_str!("docs/items/item-proto-explorer.md")),
+    ("item-proto-referenz", include_str!("docs/items/item-proto-referenz.md")),
     ("module-importer", include_str!("docs/items/module-importer.md")),
     ("refine-editor", include_str!("docs/items/refine-editor.md")),
     ("box-editor", include_str!("docs/items/box-editor.md")),
@@ -68,6 +69,7 @@ fn nav() -> Vec<NavEntry> {
             children: vec![
                 p("item-editor", "Item Editor"),
                 p("item-proto-explorer", "Item-Übersicht"),
+                p("item-proto-referenz", "item_proto-Referenz"),
                 p("module-importer", "Item-Importer"),
                 p("refine-editor", "Aufwertungs-Editor"),
                 p("cube-editor", "Cube-Editor"),
