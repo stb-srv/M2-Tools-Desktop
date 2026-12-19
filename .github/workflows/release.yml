@@ -207,7 +207,12 @@ jobs:
           mkdir -p src-tauri/binaries
           cp src-tauri/gr2-sidecar/target/i686-pc-windows-msvc/release/gr2-sidecar.exe src-tauri/binaries/gr2-sidecar-x86_64-pc-windows-msvc.exe
 
-      - name: Build, sign and publish the GitHub Release
+      # Das Release entsteht zuerst als Entwurf und wird erst veröffentlicht,
+      # wenn latest.json fertig ist. Bei 1.0.4 war das Release schon "Latest",
+      # während latest.json scheiterte: auf GitHub sah alles fertig aus, die
+      # App fand aber kein Update. Scheitert jetzt ein Schritt, bleibt nur ein
+      # Entwurf übrig; "Run workflow" mit "aktuell" verwirft ihn und baut neu.
+      - name: Build, sign and upload (draft release)
         id: tauri-action
         uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
         env:
@@ -219,7 +224,7 @@ jobs:
           releaseName: "M2Manager ${{ env.TAG }}"
           releaseBody: ${{ steps.notes.outputs.body }}
           generateReleaseNotes: false
-          releaseDraft: false
+          releaseDraft: true
           prerelease: false
           tauriScript: cargo tauri
           args: --config src-tauri/tauri.sidecar.conf.json
@@ -228,6 +233,15 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: cargo run --release --manifest-path tools/release/Cargo.toml --bin rewrite-latest-json -- "${{ steps.tauri-action.outputs.releaseId }}"
+
+      # Erst jetzt öffentlich machen: Die Asset-Links in latest.json zeigen auf
+      # die Installer dieses Release und funktionieren ohne Token erst, wenn
+      # es veröffentlicht ist.
+      - name: Publish the GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release edit "$TAG" --draft=false --latest
 
       # Die App fragt updater/latest.json auf master ab. Der Bau läuft auf dem
       # Tag-Stand; ist master inzwischen weiter (z. B. weil während des Baus ein
@@ -257,5 +271,5 @@ jobs:
             echo "Push abgelehnt (master hat sich bewegt), neuer Versuch $attempt/5 ..."
             sleep $((attempt * 5))
           done
-          echo "::error::updater/latest.json konnte nicht auf master geschrieben werden. Ohne die Datei finden installierte Apps das Update nicht."
+          echo "::error::updater/latest.json konnte nicht auf master geschrieben werden. Der Workflow „Update-Wächter“ holt das automatisch nach."
           exit 1

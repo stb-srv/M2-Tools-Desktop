@@ -1,0 +1,59 @@
+name: Branches aufräumen
+
+# Löscht einmal pro Woche Branches auf GitHub, deren Commits alle schon in
+# master sind und zu denen kein Pull Request mehr offen ist. Branches mit
+# eigener, nicht gemergter Arbeit bleiben stehen und werden nur in der
+# Zusammenfassung aufgelistet. Nach einem Merge löscht GitHub den Branch
+# ohnehin selbst (Einstellung "Automatically delete head branches"); dieser
+# Lauf fängt den Rest ein (Branches ohne Pull Request, alte Agent-Branches).
+on:
+  schedule:
+    - cron: "41 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: master
+          fetch-depth: 0
+
+      - name: Gemergte Branches löschen
+        shell: bash
+        run: |
+          set -euo pipefail
+          open_heads=$(gh pr list --state open --limit 200 --json headRefName --jq '.[].headRefName')
+          deleted=()
+          kept=()
+          for ref in $(git for-each-ref --format='%(refname:strip=3)' refs/remotes/origin); do
+            case "$ref" in master|HEAD) continue ;; esac
+            if grep -qxF "$ref" <<<"$open_heads"; then
+              continue
+            fi
+            # "+" = Commit, der (auch inhaltlich) nicht in master steckt.
+            if git cherry origin/master "origin/$ref" | grep -q '^+'; then
+              kept+=("$ref")
+              continue
+            fi
+            git push origin --delete "$ref"
+            deleted+=("$ref")
+          done
+          {
+            echo "### Branches aufräumen"
+            echo
+            echo "Gelöscht (alles in master): ${#deleted[@]}"
+            for b in "${deleted[@]}"; do echo "- \`$b\`"; done
+            echo
+            echo "Behalten (nicht gemergte Arbeit, kein offener Pull Request): ${#kept[@]}"
+            for b in "${kept[@]}"; do echo "- \`$b\`"; done
+          } >> "$GITHUB_STEP_SUMMARY"
