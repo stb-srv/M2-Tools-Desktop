@@ -12,6 +12,10 @@ Feature-Historie mit allen Details siehe `docs/archiv/STATUS.md`.
 
 - **Handbuch: item_proto-Referenz**: Neue Seite unter „Items & Ausrüstung“ mit allen Typen, Subtypen, Flags, Boni (mit Zahlen-IDs der Datenbank), Value-Belegungen und einem durchgerechneten Beispiel (Waffe Vnum 21970).
 
+### Behoben
+
+- **Sicherheitsupdate**: Eine Bibliothek für SSH-Schlüssel (`p521`) ist auf eine Version ohne bekannte Sicherheitslücke aktualisiert. Das Verhalten der App ändert sich dadurch nicht.
+
 ### Entwicklung
 
 - Release-Pipeline: Das GitHub-Release bleibt ein Entwurf, bis `updater/latest.json` erzeugt ist, und wird erst dann veröffentlicht.
