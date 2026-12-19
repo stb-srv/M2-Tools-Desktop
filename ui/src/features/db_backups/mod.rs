@@ -21,17 +21,35 @@ struct RemoteEntry {
     is_dir: bool,
 }
 
-/// Dateinamen sind immer `m2manager_backup_<YYYYMMDD_HHMMSS>.sql` (siehe
-/// db_backup.rs::backup_filename) - der Zeitstempel lässt sich also ohne
-/// eigenen stat-Aufruf pro Datei für die Anzeige zurücklesen.
+/// Dateinamen sind `m2manager_backup_<YYYYMMDD_HHMMSS>[_vor_wiederherstellung].sql[.gz]`
+/// (siehe db_backup.rs::backup_filename) - der Zeitstempel lässt sich also
+/// ohne eigenen stat-Aufruf pro Datei für die Anzeige zurücklesen.
 pub fn parse_timestamp(filename: &str) -> Option<String> {
-    let rest = filename.strip_prefix("m2manager_backup_")?.strip_suffix(".sql")?;
+    let rest = filename.strip_prefix("m2manager_backup_")?;
+    let rest = rest.strip_suffix(".sql.gz").or_else(|| rest.strip_suffix(".sql"))?;
+    let rest = rest.strip_suffix(SAFETY_SUFFIX).unwrap_or(rest);
     let (date, time) = rest.split_once('_')?;
     if date.len() != 8 || time.len() != 6 || !date.bytes().chain(time.bytes()).all(|b| b.is_ascii_digit()) {
         return None;
     }
     Some(format!("{}-{}-{} {}:{}:{}", &date[0..4], &date[4..6], &date[6..8], &time[0..2], &time[2..4], &time[4..6]))
 }
+
+const SAFETY_SUFFIX: &str = "_vor_wiederherstellung";
+
+/// Automatisch vor einer Wiederherstellung angelegte Sicherung?
+pub fn is_safety_backup(filename: &str) -> bool {
+    filename.contains(SAFETY_SUFFIX)
+}
+
+/// Halbfertige Dateien eines laufenden oder abgebrochenen Backups.
+fn is_partial(filename: &str) -> bool {
+    filename.ends_with(".part")
+}
+
+/// Wählbare Anzahl zu behaltender Backups; 0 = alle behalten.
+const KEEP_OPTIONS: [u32; 5] = [5, 10, 20, 50, 0];
+const DEFAULT_KEEP: u32 = 10;
 
 /// Wie `new Date(ms).toLocaleString("de-DE")`: "5.8.2026, 09:03:04".
 fn de_locale_string(ms: f64) -> String {
@@ -69,6 +87,7 @@ pub fn DbBackups() -> impl IntoView {
     let deleting = RwSignal::new(false);
 
     let schedule_hours = RwSignal::new(0.0f64);
+    let keep = RwSignal::new(DEFAULT_KEEP);
     let last_auto_at = RwSignal::new(None::<String>);
 
     let load = move || {
@@ -100,6 +119,11 @@ pub fn DbBackups() -> impl IntoView {
             }
         });
         spawn_local(async move {
+            if let Ok(v) = invoke::<Option<String>>("get_setting", &json!({ "key": "db_backup_keep" })).await {
+                keep.set(v.and_then(|s| s.trim().parse().ok()).unwrap_or(DEFAULT_KEEP));
+            }
+        });
+        spawn_local(async move {
             if let Ok(v) = invoke::<Option<String>>("get_setting", &json!({ "key": "db_backup_last_auto_at" })).await {
                 last_auto_at.set(v);
             }
@@ -116,6 +140,17 @@ pub fn DbBackups() -> impl IntoView {
                 // Auswahl zurücksetzen, damit die Anzeige nicht einen Zeitplan vorgaukelt, der nie gespeichert wurde.
                 schedule_hours.set(previous);
                 toast::error(&format!("Backup-Zeitplan konnte nicht gespeichert werden: {e}"));
+            }
+        });
+    };
+
+    let change_keep = move |value: u32| {
+        let previous = keep.get_untracked();
+        keep.set(value);
+        spawn_local(async move {
+            if let Err(e) = invoke_unit("set_setting", &json!({ "key": "db_backup_keep", "value": value.to_string() })).await {
+                keep.set(previous);
+                toast::error(&format!("Einstellung konnte nicht gespeichert werden: {e}"));
             }
         });
     };
@@ -147,9 +182,10 @@ pub fn DbBackups() -> impl IntoView {
         restore_target.set(None);
         restoring.set(true);
         spawn_local(async move {
-            match invoke_unit("restore_database_backup", &json!({ "backupPath": path })).await {
-                Ok(()) => {
-                    toast::success(&format!("Wiederhergestellt aus: {path}"));
+            match invoke::<String>("restore_database_backup", &json!({ "backupPath": path })).await {
+                Ok(safety) => {
+                    toast::success(&format!("Wiederhergestellt aus: {path}. Der vorherige Stand ist gesichert in: {safety}"));
+                    load();
                     log_activity(
                         EmbeddedModule::DbBackups.into(),
                         "restore",
@@ -158,7 +194,10 @@ pub fn DbBackups() -> impl IntoView {
                         Some(&path),
                     );
                 }
-                Err(e) => toast::error(&e),
+                Err(e) => {
+                    toast::error(&e);
+                    load();
+                }
             }
             restoring.set(false);
         });
@@ -186,8 +225,18 @@ pub fn DbBackups() -> impl IntoView {
         });
     };
 
-    let files =
-        move || entries.with(|e| e.as_ref().map(|e| e.iter().filter(|x| !x.is_dir).cloned().collect::<Vec<_>>()).unwrap_or_default());
+    let files = move || {
+        entries.with(|e| {
+            e.as_ref()
+                .map(|e| {
+                    let mut files = e.iter().filter(|x| !x.is_dir && !is_partial(&x.name)).cloned().collect::<Vec<_>>();
+                    // Neueste zuerst (der Zeitstempel steht im Namen).
+                    files.sort_by(|a, b| b.name.cmp(&a.name));
+                    files
+                })
+                .unwrap_or_default()
+        })
+    };
 
     let schedule_note = move || {
         let hours = schedule_hours.get();
@@ -240,6 +289,26 @@ pub fn DbBackups() -> impl IntoView {
                         }).collect_view()}
                     </select>
                 </div>
+                <div class="flex items-center gap-2">
+                    <label for="db-backup-keep" class="text-sm font-medium">"Behalten"</label>
+                    <select
+                        id="db-backup-keep"
+                        on:change=move |e| change_keep(event_target_value(&e).parse().unwrap_or(DEFAULT_KEEP))
+                        class="rounded-md border border-border bg-background px-2 py-1 text-sm"
+                    >
+                        {KEEP_OPTIONS.iter().map(|k| {
+                            let k = *k;
+                            view! {
+                                <option value=k.to_string() selected=move || keep.get() == k>
+                                    {if k == 0 { "Alle Backups".to_string() } else { format!("Die letzten {k} Backups") }}
+                                </option>
+                            }
+                        }).collect_view()}
+                    </select>
+                </div>
+                <p class="text-xs text-muted-foreground">
+                    "Backups werden komprimiert (.sql.gz). Nach jedem neuen Backup werden ältere von dieser App angelegte Backups über die gewählte Anzahl hinaus gelöscht; andere Dateien im Ordner bleiben unberührt."
+                </p>
                 <p class="text-xs text-muted-foreground">
                     "Läuft nur, solange diese App geöffnet ist (kein echter Cron-Job auf dem Server) - wird beim nächsten periodischen Check nachgeholt, sobald die App wieder läuft."
                     {schedule_note}
@@ -257,6 +326,9 @@ pub fn DbBackups() -> impl IntoView {
                         view! {
                             <div class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted">
                                 <span class="flex-1 truncate font-mono text-xs">{f.name.clone()}</span>
+                                {is_safety_backup(&f.name).then(|| view! {
+                                    <span class="shrink-0 rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">"vor Wiederherstellung"</span>
+                                })}
                                 {timestamp.map(|t| view! { <span class="shrink-0 text-xs text-muted-foreground">{t}</span> })}
                                 <Button
                                     size=ButtonSize::Sm
@@ -314,7 +386,7 @@ pub fn DbBackups() -> impl IntoView {
                         <Icon name="AlertTriangle" class="mt-0.5 size-4 shrink-0 text-destructive"/>
                         <span>
                             <strong>"Alle Daten in den gesicherten Datenbanken werden durch den Stand dieses Backups ersetzt."</strong>
-                            " Das betrifft die komplette Live-Datenbank, nicht nur einzelne Zeilen, und kann nicht rückgängig gemacht werden außer durch ein neueres Backup. Datei: "
+                            " Das betrifft die komplette Live-Datenbank, nicht nur einzelne Zeilen. Vorher wird der aktuelle Stand automatisch gesichert (Eintrag „vor Wiederherstellung“); damit lässt sich der Schritt rückgängig machen. Datei: "
                             <code>{target}</code>
                         </span>
                     </p>
@@ -323,7 +395,7 @@ pub fn DbBackups() -> impl IntoView {
                             "Abbrechen"
                         </Button>
                         <Button variant=ButtonVariant::Destructive on_click=move |_| run_restore() disabled=restoring>
-                            {move || if restoring.get() { "Stelle wieder her…" } else { "Wirklich wiederherstellen" }}
+                            {move || if restoring.get() { "Sichere und stelle wieder her…" } else { "Wirklich wiederherstellen" }}
                         </Button>
                     </div>
                 </crate::components::Modal>
@@ -354,12 +426,25 @@ pub fn DbBackups() -> impl IntoView {
 
 #[cfg(test)]
 mod tests {
-    use super::parse_timestamp;
+    use super::{is_partial, is_safety_backup, parse_timestamp};
 
     #[test]
     fn timestamps() {
         assert_eq!(parse_timestamp("m2manager_backup_20260825_120304.sql").as_deref(), Some("2026-08-25 12:03:04"));
+        assert_eq!(parse_timestamp("m2manager_backup_20260825_120304.sql.gz").as_deref(), Some("2026-08-25 12:03:04"));
+        assert_eq!(
+            parse_timestamp("m2manager_backup_20260825_120304_vor_wiederherstellung.sql.gz").as_deref(),
+            Some("2026-08-25 12:03:04")
+        );
         assert_eq!(parse_timestamp("m2manager_backup_2026082_120304.sql"), None);
         assert_eq!(parse_timestamp("other.sql"), None);
+    }
+
+    #[test]
+    fn marks_safety_and_partial_files() {
+        assert!(is_safety_backup("m2manager_backup_20260825_120304_vor_wiederherstellung.sql.gz"));
+        assert!(!is_safety_backup("m2manager_backup_20260825_120304.sql.gz"));
+        assert!(is_partial("m2manager_backup_20260825_120304.sql.gz.part"));
+        assert!(!is_partial("m2manager_backup_20260825_120304.sql.gz"));
     }
 }

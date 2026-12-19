@@ -4,10 +4,14 @@
 use crate::components::markdown::{Markdown, COMPACT_STYLE};
 use crate::components::{Button, ButtonVariant};
 use crate::store::update::update_store;
-use crate::tauri::{app_version, relaunch, update_check, DownloadEvent, UpdateInfo};
+use crate::tauri::{app_version, invoke0, open_url, relaunch, update_check, DownloadEvent, UpdateInfo};
+use crate::util::log_error;
 use crate::util::release_notes;
 use leptos::prelude::*;
 use leptos::task::spawn_local;
+
+/// Ausweichweg, wenn die automatische Suche oder Installation scheitert.
+const RELEASES_URL: &str = "https://github.com/stb-srv/M2-Tools-Desktop/releases/latest";
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum UpdateStatus {
@@ -60,6 +64,7 @@ pub fn UpdatesTab() -> impl IntoView {
                     update_store().set_available(result);
                 }
                 Err(e) => {
+                    log_error("Update-Suche", &e);
                     status.set(UpdateStatus::Error);
                     error.set(Some(e));
                 }
@@ -83,7 +88,11 @@ pub fn UpdatesTab() -> impl IntoView {
                 .await;
             match res {
                 Ok(()) => installed.set(true),
-                Err(e) => error.set(Some(e)),
+                Err(e) => {
+                    log_error("Update-Installation", &e);
+                    installed.set(false);
+                    error.set(Some(format!("Installation fehlgeschlagen: {e}")));
+                }
             }
             downloading.set(false);
         });
@@ -92,7 +101,13 @@ pub fn UpdatesTab() -> impl IntoView {
     let restart = move |_| {
         restarting.set(true);
         spawn_local(async move {
-            let _ = relaunch().await;
+            // Klappt der Neustart, endet die App hier. Sonst Knopf wieder
+            // freigeben und den Grund zeigen.
+            if let Err(e) = relaunch().await {
+                log_error("Neustart nach Update", &e);
+                restarting.set(false);
+                error.set(Some(format!("Neustart fehlgeschlagen: {e}. Bitte die App von Hand schließen und neu öffnen.")));
+            }
         });
     };
 
@@ -119,9 +134,24 @@ pub fn UpdatesTab() -> impl IntoView {
                 <Show when=move || status.get() == UpdateStatus::UpToDate>
                     <p class="text-sm text-green-600">"Du hast bereits die neueste Version."</p>
                 </Show>
-                <Show when=move || status.get() == UpdateStatus::Error>
-                    <p class="text-sm text-destructive">{move || error.get().unwrap_or_default()}</p>
-                </Show>
+                {move || error.get().map(|e| view! {
+                    <div class="space-y-2 rounded-md border border-destructive/40 bg-destructive/10 p-3">
+                        <p class="text-sm text-destructive">{e}</p>
+                        <p class="text-xs text-muted-foreground">
+                            "Du kannst die neueste Version auch direkt herunterladen und installieren; deine Einstellungen bleiben erhalten."
+                        </p>
+                        <Button
+                            variant=ButtonVariant::Outline
+                            on_click=move |_| spawn_local(async move {
+                                if let Err(e) = open_url(RELEASES_URL).await {
+                                    error.set(Some(format!("Link konnte nicht geöffnet werden: {e}. Adresse: {RELEASES_URL}")));
+                                }
+                            })
+                        >
+                            "Neueste Version manuell herunterladen"
+                        </Button>
+                    </div>
+                })}
 
                 {move || {
                     if status.get() != UpdateStatus::Available || installed.get() {
@@ -163,8 +193,34 @@ pub fn UpdatesTab() -> impl IntoView {
                 </Show>
             </section>
 
+            <LogSection/>
+
             <InstalledReleaseNotes current_version=current_version/>
         </div>
+    }
+}
+
+/// Log-Ordner für die Fehlersuche (tauri-plugin-log, siehe Backend `lib.rs`).
+#[component]
+fn LogSection() -> impl IntoView {
+    let message = RwSignal::new(None::<Result<String, String>>);
+    let open = move |_| {
+        spawn_local(async move {
+            message.set(Some(invoke0::<String>("open_log_dir").await));
+        });
+    };
+    view! {
+        <section class="space-y-2 rounded-xl border border-border bg-card p-5 shadow-sm">
+            <h3 class="text-sm font-semibold">"Hilfe bei Problemen"</h3>
+            <p class="text-sm text-muted-foreground">
+                "M2Manager schreibt Fehler und Abstürze in eine Log-Datei. Bei einem Problem kannst du sie öffnen oder weitergeben."
+            </p>
+            <Button variant=ButtonVariant::Outline on_click=open>"Log-Ordner öffnen"</Button>
+            {move || message.get().map(|r| match r {
+                Ok(path) => view! { <p class="text-xs text-muted-foreground">{format!("Geöffnet: {path}")}</p> }.into_any(),
+                Err(e) => view! { <p class="text-xs text-destructive">{e}</p> }.into_any(),
+            })}
+        </section>
     }
 }
 

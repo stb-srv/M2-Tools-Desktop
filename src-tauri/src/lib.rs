@@ -81,7 +81,24 @@ pub fn run() {
     // reqwest nutzt rustls ohne eingebauten Provider (wie der Updater); ohne
     // Default-Provider würde z. B. der Discord-Webhook beim ersten Aufruf abbrechen.
     let _ = rustls::crypto::ring::default_provider().install_default();
+    // Abstürze landen im Log (tauri-plugin-log), nicht nur auf der Konsole,
+    // die in der installierten App niemand sieht.
+    let default_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        log::error!(target: "panic", "{info}");
+        default_hook(info);
+    }));
     tauri::Builder::default()
+        // Log-Datei im Log-Ordner der App (Windows: %LOCALAPPDATA%\<id>\logs),
+        // höchstens 2 MB je Datei, die letzten 5 Dateien bleiben.
+        .plugin(
+            tauri_plugin_log::Builder::new()
+                .level(log::LevelFilter::Info)
+                .max_file_size(2_000_000)
+                .rotation_strategy(tauri_plugin_log::RotationStrategy::KeepSome(5))
+                .timezone_strategy(tauri_plugin_log::TimezoneStrategy::UseLocal)
+                .build(),
+        )
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -91,6 +108,7 @@ pub fn run() {
             let settings_db = settings::init_db(&app_data_dir).expect("failed to initialize settings database");
             known_hosts::init(&app_data_dir, app.handle().clone());
             app.manage(AppState { mysql_pool: Default::default(), settings_db: std::sync::Mutex::new(settings_db) });
+            log::info!("M2Manager {} gestartet", app.package_info().version);
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -120,6 +138,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             ack_close_request,
             close_window_now,
+            commands::log_ui_error,
+            commands::open_log_dir,
             commands::test_ssh_connection,
             commands::test_stored_ssh,
             commands::read_mob_drop_file,

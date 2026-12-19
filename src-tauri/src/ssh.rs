@@ -225,6 +225,36 @@ pub async fn run_command_with_timeout<F>(
     auth: &SshAuth,
     command: &str,
     limit: Option<Duration>,
+    on_output: F,
+) -> Result<CommandResult, String>
+where
+    F: FnMut(&str),
+{
+    run_command_inner(config, auth, command, None, limit, on_output).await
+}
+
+/// Wie `run_command_streaming`, schickt aber `stdin` an den Befehl und
+/// schließt danach die Eingabe. Für Geheimnisse (z.B. MySQL-Passwort): Was im
+/// Befehlstext steht, sieht auf dem Server jeder per `ps`, die Eingabe nicht.
+pub async fn run_command_with_stdin<F>(
+    config: &SshConfig,
+    auth: &SshAuth,
+    command: &str,
+    stdin: &[u8],
+    on_output: F,
+) -> Result<CommandResult, String>
+where
+    F: FnMut(&str),
+{
+    run_command_inner(config, auth, command, Some(stdin), Some(DEFAULT_COMMAND_TIMEOUT), on_output).await
+}
+
+async fn run_command_inner<F>(
+    config: &SshConfig,
+    auth: &SshAuth,
+    command: &str,
+    stdin: Option<&[u8]>,
+    limit: Option<Duration>,
     mut on_output: F,
 ) -> Result<CommandResult, String>
 where
@@ -243,6 +273,15 @@ where
         .await
         .map_err(|_| "Befehl konnte nicht gestartet werden (Zeitüberschreitung).".to_string())?
         .map_err(|e| e.to_string())?;
+    if let Some(input) = stdin {
+        tokio::time::timeout(SSH_TIMEOUT, async {
+            channel.data(input).await?;
+            channel.eof().await
+        })
+        .await
+        .map_err(|_| "Eingabe an den Befehl konnte nicht gesendet werden (Zeitüberschreitung).".to_string())?
+        .map_err(|e| e.to_string())?;
+    }
 
     let mut output = String::new();
     let mut exit_status = None;
@@ -312,7 +351,7 @@ pub async fn list_remote_dir(config: &SshConfig, auth: &SshAuth, path: &str) -> 
 /// treated as an empty listing instead of an error. For directories this app
 /// owns and creates lazily itself (e.g. the DB-backup folder, only ever
 /// created by `mkdir -p` the first time a backup actually succeeds - see
-/// `db_backup.rs::build_dump_command`), "not found" just means "nothing
+/// `db_backup.rs::build_dump_script`), "not found" just means "nothing
 /// written here yet", not a misconfiguration - showing a raw SFTP error on
 /// the very first visit to that page is just noise. Matches on the SFTP
 /// protocol's own `NoSuchFile` status rather than string-sniffing the error

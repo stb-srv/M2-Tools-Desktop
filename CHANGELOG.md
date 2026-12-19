@@ -11,15 +11,29 @@ Feature-Historie mit allen Details siehe `docs/archiv/STATUS.md`.
 ### Hinzugefügt
 
 - **Handbuch: item_proto-Referenz**: Neue Seite unter „Items & Ausrüstung“ mit allen Typen, Subtypen, Flags, Boni (mit Zahlen-IDs der Datenbank), Value-Belegungen und einem durchgerechneten Beispiel (Waffe Vnum 21970).
+- **DB-Backups: alte Backups automatisch löschen**: Unter Datenbank-Backups › „Behalten“ wählst du, wie viele Backups bleiben (Standard: die letzten 10). Ältere von M2Manager angelegte Backups werden nach jedem neuen Backup gelöscht, andere Dateien im Ordner bleiben unberührt. So läuft die Festplatte des Servers durch geplante Backups nicht mehr voll.
+- **DB-Backups: Sicherung vor dem Wiederherstellen**: Vor jeder Wiederherstellung sichert M2Manager den aktuellen Stand der Datenbanken (Eintrag „vor Wiederherstellung“). Damit lässt sich eine versehentliche Wiederherstellung rückgängig machen. Scheitert diese Sicherung, wird nichts wiederhergestellt.
+- **Log-Datei für die Fehlersuche**: M2Manager schreibt Fehler und Abstürze in eine Log-Datei. Unter Einstellungen › Updates › „Hilfe bei Problemen“ öffnet „Log-Ordner öffnen“ den Ordner.
+
+### Geändert
+
+- **DB-Backups werden komprimiert**: Neue Backups werden als `.sql.gz` gespeichert und brauchen deutlich weniger Platz. Ältere `.sql`-Backups lassen sich weiter wiederherstellen.
+- **Aktivitätsprotokoll bleibt schlank**: Einträge, die älter als ein Jahr sind, werden gelöscht, höchstens 20.000 Einträge bleiben erhalten.
 
 ### Behoben
 
+- **DB-Backups: kein halbes Backup mehr nach einem Abbruch**: Bricht ein Backup ab (Verbindung weg, Festplatte voll), bleibt keine unvollständige Datei mehr zurück, die wie ein gutes Backup in der Liste stand. Beschädigte Backups werden vor dem Wiederherstellen erkannt und nicht eingespielt.
+- **DB-Backups: Passwort auf dem Server nicht mehr sichtbar**: Beim Sichern und Wiederherstellen stand das MySQL-Passwort im Befehl und war für andere Benutzer auf dem Server sichtbar. Es wird jetzt verdeckt übergeben.
+- **Updates: Fehler beim Installieren werden angezeigt**: Scheiterte der Download oder die Prüfung eines Updates, kam bisher keine Meldung. Jetzt steht der Grund unter Einstellungen › Updates, zusammen mit einem Knopf „Neueste Version manuell herunterladen“. Auch ein gescheiterter Neustart nach dem Update wird gemeldet.
 - **Sicherheitsupdate**: Eine Bibliothek für SSH-Schlüssel (`p521`) ist auf eine Version ohne bekannte Sicherheitslücke aktualisiert. Das Verhalten der App ändert sich dadurch nicht.
 
 ### Entwicklung
 
 - Release-Pipeline: Das GitHub-Release bleibt ein Entwurf, bis `updater/latest.json` erzeugt ist, und wird erst dann veröffentlicht.
 - Neuer Workflow „Update-Wächter“: prüft nach jedem Release und täglich, ob `updater/latest.json` auf master zum neuesten Release passt, repariert die Datei sonst selbst und prüft Signaturen und Installer-Links.
+- `ssh::run_command_with_stdin` (Eingabe an Server-Befehle), Backup-Skripte laufen über `sh -c`; Shell-Tests mit Ersatz-`mysqldump`/`mysql` (nur Unix/CI).
+- `tauri-plugin-log` (Log-Datei, 2 MB, 5 Dateien), Panic-Hook, Commands `log_ui_error`/`open_log_dir`; `toast::error` schreibt mit ins Log.
+- Suchlogik in `commands/item_usage.rs` in testbare Funktionen ausgelagert; neue Tests für `item_usage`, `drop_check`, `db/shop`.
 - Neuer Workflow „Branches aufräumen“: löscht wöchentlich gemergte Branches ohne offenen Pull Request.
 
 ## [1.0.4] - 2026-12-07

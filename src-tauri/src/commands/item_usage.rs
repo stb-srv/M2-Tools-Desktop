@@ -90,6 +90,84 @@ pub struct ItemUsageReport {
     pub warnings: Vec<String>,
 }
 
+// ---- Reine Suche in bereits gelesenen Dateien (ohne Server, testbar) ----
+
+fn mob_drop_usages(groups: &[mobdrop::MobDropGroup], vnum: u32) -> Vec<MobDropUsage> {
+    groups
+        .iter()
+        .flat_map(|g| {
+            g.items.iter().filter(move |it| it.item_vnum == vnum).map(move |it| MobDropUsage {
+                source: "mob_drop_item.txt".to_string(),
+                mob_vnum: g.mob_vnum,
+                group_name: g.name.clone(),
+                percent: it.percent,
+            })
+        })
+        .collect()
+}
+
+/// Treffer (nur aktive Blöcke) und Anzahl fehlerhafter Zeilen.
+fn common_drop_usages(file: &common_drop::CommonDropFile, vnum: u32) -> (Vec<CommonDropUsage>, usize) {
+    let mut usages = Vec::new();
+    let mut invalid = 0;
+    for line in &file.lines {
+        match line {
+            common_drop::CommonDropLine::Rule { blocks } => {
+                for (r, b) in blocks.iter().enumerate() {
+                    if b.vnum == vnum && b.is_active() {
+                        usages.push(CommonDropUsage {
+                            rank: common_drop::RANK_NAMES.get(r).unwrap_or(&"?").to_string(),
+                            level_from: b.level_from,
+                            level_to: b.level_to,
+                            chance: b.chance,
+                        });
+                    }
+                }
+            }
+            common_drop::CommonDropLine::Invalid { .. } => invalid += 1,
+            common_drop::CommonDropLine::Text { .. } => {}
+        }
+    }
+    (usages, invalid)
+}
+
+fn drop_group_usages(groups: &[drop_item_group::DropItemGroup], vnum: u32) -> Vec<DropGroupUsage> {
+    groups
+        .iter()
+        .flat_map(|g| {
+            g.items.iter().filter(move |it| it.item_ref.parse::<u32>() == Ok(vnum)).map(move |it| DropGroupUsage {
+                mob_vnum: g.mob_vnum,
+                group_name: g.name.clone(),
+                percent: it.percent,
+            })
+        })
+        .collect()
+}
+
+/// Ist `vnum` selbst eine Kiste (Name der Gruppe), und in welchen Kisten
+/// kommt `vnum` als möglicher Inhalt vor.
+fn box_usages(groups: &[special_item_group::SpecialItemGroup], vnum: u32) -> (Option<String>, Vec<BoxRewardUsage>) {
+    let is_box_of = groups.iter().rfind(|g| i64::from(g.vnum) == i64::from(vnum)).map(|g| g.name.clone());
+    let rewards = groups
+        .iter()
+        .flat_map(|g| {
+            g.entries
+                .iter()
+                .filter(move |e| e.item_ref.parse::<u32>() == Ok(vnum))
+                .map(move |_| BoxRewardUsage { group_name: g.name.clone(), box_vnum: g.vnum })
+        })
+        .collect();
+    (is_box_of, rewards)
+}
+
+/// Rezepte, in denen `vnum` Zutat bzw. Belohnung ist.
+fn cube_usages(recipes: &[cube::CubeRecipe], vnum: u32) -> (Vec<CubeUsage>, Vec<CubeUsage>) {
+    let usage = |r: &cube::CubeRecipe| CubeUsage { npc_vnums: r.npc_vnums.clone(), percent: r.percent };
+    let ingredient = recipes.iter().filter(|r| r.items.iter().any(|v| v.vnum == vnum)).map(usage).collect();
+    let reward = recipes.iter().filter(|r| r.rewards.iter().any(|v| v.vnum == vnum)).map(usage).collect();
+    (ingredient, reward)
+}
+
 fn path_setting(state: &State<'_, AppState>, key: &str, default: &str) -> Result<String, String> {
     let conn = state.settings_db.lock().map_err(|e| e.to_string())?;
     Ok(settings::get_path(&conn, key)?.filter(|v| !v.is_empty()).unwrap_or_else(|| default.to_string()))
@@ -134,30 +212,19 @@ pub async fn find_item_usages(state: State<'_, AppState>, vnum: u32) -> Result<I
     };
 
     // ---- SSH-Quellen (alle übrigen 5) ----
-    let ssh_auth = stored_ssh_auth(&state);
-    let Ok((config, auth)) = ssh_auth else {
-        report.warnings.push(format!("Drop-/Kisten-/Cube-/Quest-Dateien konnten nicht geprüft werden: {}", ssh_auth.err().unwrap()));
-        return Ok(report);
+    let (config, auth) = match stored_ssh_auth(&state) {
+        Ok(v) => v,
+        Err(e) => {
+            report.warnings.push(format!("Drop-/Kisten-/Cube-/Quest-Dateien konnten nicht geprüft werden: {e}"));
+            return Ok(report);
+        }
     };
 
     // mob_drop_item.txt
     match path_setting(&state, "mob_drop_file_path", "/usr/home/game/share/mob_drop_item.txt") {
         Ok(path) => match read_optional_file(&config, &auth, &path).await {
             Ok(Some(content)) => match mobdrop::parse(&content) {
-                Ok(groups) => {
-                    for g in &groups {
-                        for it in &g.items {
-                            if it.item_vnum == vnum {
-                                report.mob_drops.push(MobDropUsage {
-                                    source: "mob_drop_item.txt".to_string(),
-                                    mob_vnum: g.mob_vnum,
-                                    group_name: g.name.clone(),
-                                    percent: it.percent,
-                                });
-                            }
-                        }
-                    }
-                }
+                Ok(groups) => report.mob_drops = mob_drop_usages(&groups, vnum),
                 Err(e) => report.warnings.push(format!("mob_drop_item.txt konnte nicht gelesen werden: {e}")),
             },
             Ok(None) => {}
@@ -170,26 +237,8 @@ pub async fn find_item_usages(state: State<'_, AppState>, vnum: u32) -> Result<I
     match path_setting(&state, "common_drop_file_path", "/usr/home/game/share/common_drop_item.txt") {
         Ok(path) => match read_optional_file(&config, &auth, &path).await {
             Ok(Some(content)) => {
-                let file = common_drop::parse(&content);
-                let mut invalid = 0;
-                for line in &file.lines {
-                    match line {
-                        common_drop::CommonDropLine::Rule { blocks } => {
-                            for (r, b) in blocks.iter().enumerate() {
-                                if b.vnum == vnum && b.is_active() {
-                                    report.common_drops.push(CommonDropUsage {
-                                        rank: common_drop::RANK_NAMES.get(r).unwrap_or(&"?").to_string(),
-                                        level_from: b.level_from,
-                                        level_to: b.level_to,
-                                        chance: b.chance,
-                                    });
-                                }
-                            }
-                        }
-                        common_drop::CommonDropLine::Invalid { .. } => invalid += 1,
-                        common_drop::CommonDropLine::Text { .. } => {}
-                    }
-                }
+                let (usages, invalid) = common_drop_usages(&common_drop::parse(&content), vnum);
+                report.common_drops = usages;
                 if invalid > 0 {
                     report.warnings.push(format!("common_drop_item.txt: {invalid} fehlerhafte Zeile(n) übersprungen."));
                 }
@@ -223,19 +272,7 @@ pub async fn find_item_usages(state: State<'_, AppState>, vnum: u32) -> Result<I
     match path_setting(&state, "drop_item_group_file_path", "/usr/home/game/share/drop_item_group.txt") {
         Ok(path) => match read_optional_file(&config, &auth, &path).await {
             Ok(Some(content)) => match drop_item_group::parse(&content) {
-                Ok(groups) => {
-                    for g in &groups {
-                        for it in &g.items {
-                            if it.item_ref.parse::<u32>() == Ok(vnum) {
-                                report.drop_item_groups.push(DropGroupUsage {
-                                    mob_vnum: g.mob_vnum,
-                                    group_name: g.name.clone(),
-                                    percent: it.percent,
-                                });
-                            }
-                        }
-                    }
-                }
+                Ok(groups) => report.drop_item_groups = drop_group_usages(&groups, vnum),
                 Err(e) => report.warnings.push(format!("drop_item_group.txt konnte nicht gelesen werden: {e}")),
             },
             Ok(None) => {}
@@ -250,18 +287,7 @@ pub async fn find_item_usages(state: State<'_, AppState>, vnum: u32) -> Result<I
     match path_setting(&state, "special_item_group_file_path", "/usr/home/game/share/special_item_group.txt") {
         Ok(path) => match read_optional_file(&config, &auth, &path).await {
             Ok(Some(content)) => match special_item_group::parse(&content) {
-                Ok(groups) => {
-                    for g in &groups {
-                        if g.vnum == vnum as i32 {
-                            report.is_box_of = Some(g.name.clone());
-                        }
-                        for entry in &g.entries {
-                            if entry.item_ref.parse::<u32>() == Ok(vnum) {
-                                report.possible_reward_in.push(BoxRewardUsage { group_name: g.name.clone(), box_vnum: g.vnum });
-                            }
-                        }
-                    }
-                }
+                Ok(groups) => (report.is_box_of, report.possible_reward_in) = box_usages(&groups, vnum),
                 Err(e) => report.warnings.push(format!("special_item_group.txt konnte nicht gelesen werden: {e}")),
             },
             Ok(None) => {}
@@ -274,16 +300,7 @@ pub async fn find_item_usages(state: State<'_, AppState>, vnum: u32) -> Result<I
     match path_setting(&state, "cube_file_path", "/usr/home/game/share/cube.txt") {
         Ok(path) => match read_optional_file(&config, &auth, &path).await {
             Ok(Some(content)) => match cube::parse(&content) {
-                Ok(recipes) => {
-                    for r in &recipes {
-                        if r.items.iter().any(|v| v.vnum == vnum) {
-                            report.cube_ingredient_in.push(CubeUsage { npc_vnums: r.npc_vnums.clone(), percent: r.percent });
-                        }
-                        if r.rewards.iter().any(|v| v.vnum == vnum) {
-                            report.cube_reward_in.push(CubeUsage { npc_vnums: r.npc_vnums.clone(), percent: r.percent });
-                        }
-                    }
-                }
+                Ok(recipes) => (report.cube_ingredient_in, report.cube_reward_in) = cube_usages(&recipes, vnum),
                 Err(e) => report.warnings.push(format!("cube.txt konnte nicht gelesen werden: {e}")),
             },
             Ok(None) => {}
@@ -315,4 +332,66 @@ pub async fn find_item_usages(state: State<'_, AppState>, vnum: u32) -> Result<I
     }
 
     Ok(report)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn finds_item_in_mob_drops() {
+        let groups = mobdrop::parse("Group\tWildhund\n{\n\tMob\t101\n\tType\tdrop\n\t1\t4006\t1\t10\n\t2\t46\t1\t2.5\n}\n").unwrap();
+        let hits = mob_drop_usages(&groups, 46);
+        assert_eq!(hits.len(), 1);
+        assert_eq!((hits[0].mob_vnum, hits[0].group_name.as_str(), hits[0].percent), (101, "Wildhund", 2.5));
+        assert!(mob_drop_usages(&groups, 9999).is_empty());
+    }
+
+    #[test]
+    fn common_drop_counts_only_active_blocks_and_invalid_lines() {
+        let content = "# Kommentar\n\
+Schwert\t1\t15\t0.08\t11\t5000\tSchwert\t1\t15\t0\t11\t3846\tSchwert\t0\t15\t0.12\t11\t3333\tSchwert\t1\t15\t0.32\t11\t1250\n\
+Schwert\t1\tx\n";
+        let (hits, invalid) = common_drop_usages(&common_drop::parse(content), 11);
+        // Rang 2 hat Chance 0, Rang 3 Level 0: beide aus.
+        assert_eq!(hits.len(), 2);
+        assert_eq!(hits[0].rank, common_drop::RANK_NAMES[0]);
+        assert_eq!(hits[1].rank, common_drop::RANK_NAMES[3]);
+        assert_eq!(invalid, 1);
+    }
+
+    #[test]
+    fn finds_item_in_drop_item_groups() {
+        let groups =
+            drop_item_group::parse("Wildhund_Extra\n{\n\tVnum\t101\n\tMob\t101\n\t1\t4006\t0.500000\t1\n\t2\t46\t0.300000\t2\n}\n")
+                .unwrap();
+        let hits = drop_group_usages(&groups, 4006);
+        assert_eq!(hits.len(), 1);
+        assert_eq!((hits[0].mob_vnum, hits[0].group_name.as_str()), (101, "Wildhund_Extra"));
+    }
+
+    #[test]
+    fn boxes_distinguish_box_itself_from_content() {
+        let groups = special_item_group::parse(
+            "Group Waffentruhe\n{\n\tVnum\t50082\n\t1\t19\t1\t1\n\t2\tgold\t100\t1\n}\n\nGroup Zweite\n{\n\tVnum\t50083\n\t1\t19\t1\t1\n}\n",
+        )
+        .unwrap();
+        let (is_box, rewards) = box_usages(&groups, 50082);
+        assert_eq!(is_box.as_deref(), Some("Waffentruhe"));
+        assert!(rewards.is_empty());
+        let (is_box, rewards) = box_usages(&groups, 19);
+        assert_eq!(is_box, None);
+        assert_eq!(rewards.iter().map(|r| r.box_vnum).collect::<Vec<_>>(), vec![50082, 50083]);
+    }
+
+    #[test]
+    fn cube_separates_ingredients_and_rewards() {
+        let recipes = cube::parse(
+            "section\nnpc\t20120\nitem\t1\t2\nreward\t101\t1\npercent\t50\ngold\t0\nend\n\nsection\nnpc\t20121\nitem\t101\t1\nreward\t102\t1\npercent\t100\ngold\t0\nend\n",
+        )
+        .unwrap();
+        let (ingredient, reward) = cube_usages(&recipes, 101);
+        assert_eq!(ingredient.iter().map(|u| u.npc_vnums.clone()).collect::<Vec<_>>(), vec![vec![20121]]);
+        assert_eq!(reward.iter().map(|u| u.percent).collect::<Vec<_>>(), vec![50]);
+    }
 }
