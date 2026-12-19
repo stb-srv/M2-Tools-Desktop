@@ -31,7 +31,7 @@ Feature-Historie mit allen Details siehe `docs/archiv/STATUS.md`.
 
 - Release-Pipeline: Das GitHub-Release bleibt ein Entwurf, bis `updater/latest.json` erzeugt ist, und wird erst dann veröffentlicht.
 - Neuer Workflow „Update-Wächter“: prüft nach jedem Release und täglich, ob `updater/latest.json` auf master zum neuesten Release passt, repariert die Datei sonst selbst und prüft Signaturen und Installer-Links.
-- `ssh::run_command_with_stdin` (Eingabe an Server-Befehle), Backup-Skripte laufen über `sh -c`; Shell-Tests mit Ersatz-`mysqldump`/`mysql` (nur Unix/CI).
+- `ssh::run_command_with_stdin` (Eingabe an Server-Befehle), Backup-Skripte laufen über `sh -c`; Shell-Tests mit Ersatz-`mysqldump`/`mysql` (unter Windows über die `sh` von Git for Windows, in der CI Pflicht).
 - `tauri-plugin-log` (Log-Datei, 2 MB, 5 Dateien), Panic-Hook, Commands `log_ui_error`/`open_log_dir`; `toast::error` schreibt mit ins Log.
 - Suchlogik in `commands/item_usage.rs` in testbare Funktionen ausgelagert; neue Tests für `item_usage`, `drop_check`, `db/shop`.
 - Neuer Workflow „Branches aufräumen“: löscht wöchentlich gemergte Branches ohne offenen Pull Request.

@@ -202,46 +202,78 @@ mod tests {
     }
 
     /// Führt die Skripte wirklich in `sh` aus, mit Ersatz-Programmen für
-    /// mysqldump/mysql (nur unter Unix, läuft in der CI).
-    #[cfg(unix)]
+    /// mysqldump/mysql. Unter Windows (so laufen die Rust-Tests in der CI)
+    /// über die `sh` von Git for Windows. Fehlt sie lokal, wird der Test
+    /// übersprungen; in der CI (`CI` gesetzt) schlägt er dann fehl.
     mod shell {
         use super::super::*;
         use std::io::Write;
-        use std::os::unix::fs::PermissionsExt;
         use std::path::{Path, PathBuf};
         use std::process::{Command, Stdio};
 
+        #[cfg(unix)]
+        fn find_sh() -> Option<PathBuf> {
+            Some(PathBuf::from("sh"))
+        }
+
+        #[cfg(windows)]
+        fn find_sh() -> Option<PathBuf> {
+            // bin\sh.exe richtet PATH für die Git-Werkzeuge (gzip, grep, sort ...) ein.
+            let root = std::env::var("ProgramFiles").unwrap_or_else(|_| r"C:\Program Files".into());
+            Some(PathBuf::from(root).join(r"Git\bin\sh.exe")).filter(|p| p.exists())
+        }
+
+        /// `false` = kein sh vorhanden, Test überspringen (nur lokal erlaubt).
+        fn sh_available() -> bool {
+            if find_sh().is_some() {
+                return true;
+            }
+            assert!(std::env::var_os("CI").is_none(), "In der CI muss sh verfügbar sein (Git for Windows).");
+            eprintln!("sh nicht gefunden, Shell-Test übersprungen");
+            false
+        }
+
+        /// Pfad so, wie ihn sh versteht (unter Windows mit `/`).
+        fn p(path: &Path) -> String {
+            path.display().to_string().replace('\\', "/")
+        }
+
         fn scratch(name: &str) -> PathBuf {
-            let dir = std::env::temp_dir().join(format!("m2m_dbbackup_{name}_{}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!("m2m_dbbackup_{name}"));
             let _ = std::fs::remove_dir_all(&dir);
             std::fs::create_dir_all(dir.join("bin")).unwrap();
             std::fs::create_dir_all(dir.join("backups")).unwrap();
             // mysqldump: schreibt das Passwort aus der Umgebung, bei FAIL halbe Ausgabe + Fehler.
-            stub(&dir, "mysqldump", "printf 'DUMP pw=%s\n' \"$MYSQL_PWD\"; if [ -n \"$FAIL\" ]; then echo kaputt >&2; exit 2; fi");
+            stub(&dir, "mysqldump", r#"printf 'DUMP pw=%s\n' "$MYSQL_PWD"; if [ -n "$FAIL" ]; then echo kaputt >&2; exit 2; fi"#);
             // mysql: legt ab, was es auf stdin bekommt.
-            stub(&dir, "mysql", "cat > \"$RESTORED\"; printf 'pw=%s\n' \"$MYSQL_PWD\" >> \"$RESTORED\"");
+            stub(&dir, "mysql", r#"cat > "$RESTORED"; printf 'pw=%s\n' "$MYSQL_PWD" >> "$RESTORED""#);
             dir
         }
 
         fn stub(dir: &Path, name: &str, body: &str) {
             let path = dir.join("bin").join(name);
             std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
-            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+            }
+        }
+
+        fn command(dir: &Path, script: &str, fail: bool) -> Command {
+            let mut paths = vec![dir.join("bin")];
+            paths.extend(std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()));
+            let mut cmd = Command::new(find_sh().expect("vorher mit sh_available() geprüft"));
+            cmd.arg("-c")
+                .arg(script)
+                .env("PATH", std::env::join_paths(paths).unwrap())
+                .env("RESTORED", p(&dir.join("restored.txt")))
+                .env("FAIL", if fail { "1" } else { "" });
+            cmd
         }
 
         fn run(dir: &Path, script: &str, fail: bool) -> bool {
-            let path = format!("{}:{}", dir.join("bin").display(), std::env::var("PATH").unwrap_or_default());
-            let mut child = Command::new("sh")
-                .arg("-c")
-                .arg(script)
-                .env("PATH", path)
-                .env("RESTORED", dir.join("restored.txt"))
-                .env("FAIL", if fail { "1" } else { "" })
-                .stdin(Stdio::piped())
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .spawn()
-                .unwrap();
+            let mut child = command(dir, script, fail).stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap();
             child.stdin.take().unwrap().write_all(&password_stdin("ge'heim x").unwrap()).unwrap();
             child.wait().unwrap().success()
         }
@@ -253,40 +285,45 @@ mod tests {
             v
         }
 
+        fn dump(dir: &Path, filename: &str, keep: Option<u32>) -> String {
+            build_dump_script("h", 3306, "u", &["player".to_string()], &p(&dir.join("backups")), filename, keep)
+        }
+
         #[test]
         fn successful_dump_is_compressed_and_complete() {
+            if !sh_available() {
+                return;
+            }
             let dir = scratch("ok");
-            let backups = dir.join("backups").display().to_string();
-            let script =
-                build_dump_script("h", 3306, "u", &["player".to_string()], &backups, "m2manager_backup_20260101_000000.sql.gz", None);
-            assert!(run(&dir, &script, false));
+            assert!(run(&dir, &dump(&dir, "m2manager_backup_20260101_000000.sql.gz", None), false));
             assert_eq!(names(&dir), vec!["m2manager_backup_20260101_000000.sql.gz"]);
-            let out = Command::new("gzip").arg("-dc").arg(dir.join("backups/m2manager_backup_20260101_000000.sql.gz")).output().unwrap();
+            let file = p(&dir.join("backups/m2manager_backup_20260101_000000.sql.gz"));
+            let out = command(&dir, &format!("gzip -dc {}", shell_single_quote(&file)), false).output().unwrap();
             assert_eq!(String::from_utf8_lossy(&out.stdout), "DUMP pw=ge'heim x\n");
         }
 
         #[test]
         fn failed_dump_leaves_nothing_behind() {
+            if !sh_available() {
+                return;
+            }
             let dir = scratch("fail");
-            let backups = dir.join("backups").display().to_string();
-            let script =
-                build_dump_script("h", 3306, "u", &["player".to_string()], &backups, "m2manager_backup_20260101_000000.sql.gz", Some(3));
-            assert!(!run(&dir, &script, true));
+            assert!(!run(&dir, &dump(&dir, "m2manager_backup_20260101_000000.sql.gz", Some(3)), true));
             assert!(names(&dir).is_empty(), "keine halbe Datei: {:?}", names(&dir));
         }
 
         #[test]
         fn prunes_old_own_backups_but_never_foreign_files() {
+            if !sh_available() {
+                return;
+            }
             let dir = scratch("prune");
             for i in 1..=5 {
                 std::fs::write(dir.join(format!("backups/m2manager_backup_2026010{i}_000000.sql")), "alt").unwrap();
             }
             std::fs::write(dir.join("backups/m2manager_backup_20260102_000000_vor_wiederherstellung.sql.gz"), "alt").unwrap();
             std::fs::write(dir.join("backups/eigener_dump.sql"), "fremd").unwrap();
-            let backups = dir.join("backups").display().to_string();
-            let script =
-                build_dump_script("h", 3306, "u", &["player".to_string()], &backups, "m2manager_backup_20260109_000000.sql.gz", Some(3));
-            assert!(run(&dir, &script, false));
+            assert!(run(&dir, &dump(&dir, "m2manager_backup_20260109_000000.sql.gz", Some(3)), false));
             assert_eq!(
                 names(&dir),
                 vec![
@@ -300,19 +337,19 @@ mod tests {
 
         #[test]
         fn restores_gzip_and_rejects_corrupt_files() {
+            if !sh_available() {
+                return;
+            }
             let dir = scratch("restore");
-            let backups = dir.join("backups").display().to_string();
-            let dump =
-                build_dump_script("h", 3306, "u", &["player".to_string()], &backups, "m2manager_backup_20260101_000000.sql.gz", None);
-            assert!(run(&dir, &dump, false));
-            let good = format!("{backups}/m2manager_backup_20260101_000000.sql.gz");
+            assert!(run(&dir, &dump(&dir, "m2manager_backup_20260101_000000.sql.gz", None), false));
+            let good = p(&dir.join("backups/m2manager_backup_20260101_000000.sql.gz"));
             assert!(run(&dir, &build_restore_script("h", 3306, "u", &good), false));
             assert_eq!(std::fs::read_to_string(dir.join("restored.txt")).unwrap(), "DUMP pw=ge'heim x\npw=ge'heim x\n");
 
             let _ = std::fs::remove_file(dir.join("restored.txt"));
-            let broken = format!("{backups}/kaputt.sql.gz");
+            let broken = dir.join("backups/kaputt.sql.gz");
             std::fs::write(&broken, "keine gzip-datei").unwrap();
-            assert!(!run(&dir, &build_restore_script("h", 3306, "u", &broken), false));
+            assert!(!run(&dir, &build_restore_script("h", 3306, "u", &p(&broken)), false));
             assert!(!dir.join("restored.txt").exists(), "beschädigtes Backup darf nicht eingespielt werden");
         }
     }
