@@ -1,0 +1,125 @@
+name: Update-Wächter
+
+# Die App findet Updates nur über updater/latest.json auf master. Dieser
+# Workflow prüft nach jedem Release-Lauf und einmal täglich, ob die Datei zum
+# neuesten veröffentlichten Release passt und ob die Installer-Links erreichbar
+# sind. Passt die Version nicht (wie bei 1.0.4, als der Release-Lauf die Datei
+# nicht schreiben konnte), erzeugt er sie aus dem Release neu und committet sie
+# auf master. Bleibt danach etwas falsch, schlägt der Lauf fehl und GitHub
+# meldet das per Mail.
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Eigene Gruppe: mit "release" geteilt könnte ein wartender Wächter-Lauf einen
+# wartenden Release verdrängen. Gleichzeitiges Schreiben fängt die
+# Push-Wiederholung ab (beide schreiben dieselbe Datei).
+concurrency:
+  group: updater-waechter
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: latest.json prüfen und reparieren
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: master
+
+      - name: Version vergleichen
+        id: cmp
+        shell: bash
+        run: |
+          set -euo pipefail
+          release=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest")
+          tag=$(jq -r .tag_name <<<"$release")
+          id=$(jq -r .id <<<"$release")
+          have=$(jq -r .version updater/latest.json)
+          echo "Neuestes Release: $tag (id $id), updater/latest.json: $have"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+          if [ "v$have" = "$tag" ]; then
+            echo "repair=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::updater/latest.json steht auf $have, das neueste Release ist $tag. Wird repariert."
+            echo "repair=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable-Branch
+        if: steps.cmp.outputs.repair == 'true'
+        with:
+          toolchain: 1.100.0 # gleich wie rust-toolchain.toml
+
+      - name: latest.json aus dem Release neu erzeugen und committen
+        if: steps.cmp.outputs.repair == 'true'
+        shell: bash
+        env:
+          TAG: ${{ steps.cmp.outputs.tag }}
+        run: |
+          set -euo pipefail
+          cargo run -q --release --manifest-path tools/release/Cargo.toml --bin rewrite-latest-json -- "${{ steps.cmp.outputs.id }}"
+          cp updater/latest.json "$RUNNER_TEMP/latest.json"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3 4 5; do
+            git fetch origin master
+            git checkout -f -B latest-json origin/master
+            cp "$RUNNER_TEMP/latest.json" updater/latest.json
+            git add updater/latest.json
+            if git diff --cached --quiet; then
+              echo "updater/latest.json ist schon aktuell."
+              exit 0
+            fi
+            git commit -m "chore: update updater/latest.json for ${TAG} (Update-Wächter)"
+            if git push origin HEAD:master; then
+              exit 0
+            fi
+            echo "Push abgelehnt, neuer Versuch $attempt/5 ..."
+            sleep $((attempt * 5))
+          done
+          echo "::error::updater/latest.json konnte nicht auf master geschrieben werden."
+          exit 1
+
+      # Prüft den Stand auf master so, wie die App ihn nutzt: passende Version,
+      # Signaturen vorhanden, Installer ohne Token ladbar.
+      - name: Prüfen wie die App
+        shell: bash
+        env:
+          TAG: ${{ steps.cmp.outputs.tag }}
+        run: |
+          set -euo pipefail
+          json=$(git show HEAD:updater/latest.json)
+          version=$(jq -r .version <<<"$json")
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error::updater/latest.json steht auf $version statt ${TAG#v}. Installierte Apps finden das Update nicht."
+            exit 1
+          fi
+          fail=0
+          for p in $(jq -r '.platforms | keys[]' <<<"$json"); do
+            url=$(jq -r ".platforms[\"$p\"].url" <<<"$json")
+            sig=$(jq -r ".platforms[\"$p\"].signature // \"\"" <<<"$json")
+            if [ -z "$sig" ]; then
+              echo "::error::$p: Signatur fehlt."
+              fail=1
+            fi
+            code=$(curl -s -o /dev/null -w '%{http_code}' -L -r 0-0 -H "Accept: application/octet-stream" "$url" || true)
+            echo "$p: HTTP $code  $url"
+            if [ "$code" != "200" ] && [ "$code" != "206" ]; then
+              echo "::error::$p: Installer nicht erreichbar (HTTP $code)."
+              fail=1
+            fi
+          done
+          [ "$fail" = 0 ] && echo "Alles in Ordnung: Apps finden ${TAG} und können es laden." >> "$GITHUB_STEP_SUMMARY"
+          exit $fail

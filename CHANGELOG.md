@@ -12,6 +12,12 @@ Feature-Historie mit allen Details siehe `docs/archiv/STATUS.md`.
 
 - **Handbuch: item_proto-Referenz**: Neue Seite unter „Items & Ausrüstung“ mit allen Typen, Subtypen, Flags, Boni (mit Zahlen-IDs der Datenbank), Value-Belegungen und einem durchgerechneten Beispiel (Waffe Vnum 21970).
 
+### Entwicklung
+
+- Release-Pipeline: Das GitHub-Release bleibt ein Entwurf, bis `updater/latest.json` erzeugt ist, und wird erst dann veröffentlicht.
+- Neuer Workflow „Update-Wächter“: prüft nach jedem Release und täglich, ob `updater/latest.json` auf master zum neuesten Release passt, repariert die Datei sonst selbst und prüft Signaturen und Installer-Links.
+- Neuer Workflow „Branches aufräumen“: löscht wöchentlich gemergte Branches ohne offenen Pull Request.
+
 ## [1.0.4] - 2026-12-07
 
 ### Hinzugefügt

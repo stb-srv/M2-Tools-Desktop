@@ -17,12 +17,20 @@ Ablauf:
 
 Was der Lauf macht:
 - **Vorbereiten** (ein paar Sekunden): Version in `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `ui/Cargo.toml` und beiden `Cargo.lock` setzen, `## [Unveröffentlicht]` in `## [X.Y.Z] - <heute>` umbenennen, als „Release X.Y.Z“ auf master committen und den Tag `vX.Y.Z` setzen. Fehlen die Release-Notes, bricht er hier ab, bevor irgendwas geändert ist.
-- **Bauen** (ca. 20 Minuten): Windows-Installer bauen und signieren, GitHub-Release mit den Notizen aus `CHANGELOG.md` anlegen, `updater/latest.json` auf master schreiben. Darüber findet die App das Update.
+- **Bauen** (ca. 20 Minuten): Windows-Installer bauen und signieren, GitHub-Release mit den Notizen aus `CHANGELOG.md` als **Entwurf** anlegen, `updater/latest.json` erzeugen, das Release veröffentlichen und `updater/latest.json` auf master schreiben. Darüber findet die App das Update.
 
 Sicherungen:
 - Gibt es den Tag schon mit fertigem Release, bricht der Lauf ab. Gibt es ihn ohne Release (z. B. weil er früher zu früh gesetzt wurde), wird er auf den richtigen Stand verschoben.
 - Es läuft immer nur ein Release gleichzeitig.
 - Ist master während des Baus weitergewandert, wird `updater/latest.json` trotzdem geschrieben (bei v0.30.0 scheiterte genau das).
+- Das Release bleibt ein Entwurf, bis `updater/latest.json` fertig ist. Scheitert der Lauf vorher, ist nichts veröffentlicht; mit „aktuell“ neu starten (bei 1.0.4 war das Release sichtbar, die App fand es aber nicht).
+- **Update-Wächter** (`.github/workflows/updater-waechter.yml`): läuft nach jedem Release und täglich. Passt `updater/latest.json` nicht zum neuesten Release, erzeugt er die Datei neu und committet sie. Er prüft auch Signaturen und ob die Installer ohne Token ladbar sind; schlägt er fehl, schickt GitHub eine Mail. Von Hand: Actions › Update-Wächter › „Run workflow“.
+
+### Aufgeräumtes Repo
+
+- GitHub löscht Branches nach dem Merge eines Pull Requests automatisch (Einstellung „Automatically delete head branches“).
+- Der Workflow **Branches aufräumen** löscht jeden Montag Branches, deren Inhalt komplett in master ist und zu denen kein Pull Request offen ist. Branches mit nicht gemergter Arbeit bleiben und stehen in der Zusammenfassung des Laufs.
+- Lokal: `git config fetch.prune true`, dann verschwinden gelöschte Branches beim nächsten `git fetch` auch aus der lokalen Liste.
 
 ### Fallback: Tag von Hand
 
