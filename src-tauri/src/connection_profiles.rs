@@ -59,6 +59,7 @@ pub const PER_SERVER_KEYS: &[&str] = &[
     "db_backup_dir",
     "db_backup_databases",
     "db_backup_schedule_hours",
+    "db_backup_keep",
 ];
 
 fn ssh_password_key(id: i64) -> String {

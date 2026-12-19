@@ -61,6 +61,7 @@ pub fn success(msg: &str) {
     show(ToastVariant::Success, msg, None, None)
 }
 pub fn error(msg: &str) {
+    crate::util::log_error("Meldung", msg);
     show(ToastVariant::Error, msg, None, None)
 }
 pub fn warning(msg: &str) {

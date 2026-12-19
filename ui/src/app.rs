@@ -115,8 +115,10 @@ pub fn App() -> impl IntoView {
         // Leiser Hintergrund-Check: zeigt bei Erfolg nur den Punkt am
         // Einstellungen-Eintrag, schlägt lautlos fehl (kein Internet o.ä.).
         spawn_local(async move {
-            if let Ok(Some(update)) = crate::tauri::update_check().await {
-                update_store().set_available(Some(update));
+            match crate::tauri::update_check().await {
+                Ok(Some(update)) => update_store().set_available(Some(update)),
+                Ok(None) => {}
+                Err(e) => crate::util::log_error("Update-Suche (automatisch)", &e),
             }
         });
     });

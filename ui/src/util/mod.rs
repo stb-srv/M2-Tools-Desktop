@@ -22,6 +22,20 @@ pub fn cn(parts: &[&str]) -> String {
 }
 
 /// Schreibt einen Eintrag ins zentrale Änderungsprotokoll - bewusst
+/// Schreibt einen Fehler in die Log-Datei der App (Einstellungen › Updates ›
+/// „Log-Ordner öffnen“). Fire-and-forget; in nativen Tests ein No-op.
+pub fn log_error(context: &str, message: &str) {
+    #[cfg(target_arch = "wasm32")]
+    {
+        let args = json!({ "context": context, "message": message });
+        leptos::task::spawn_local(async move {
+            let _ = crate::tauri::invoke_unit("log_ui_error", &args).await;
+        });
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    let _ = (context, message);
+}
+
 /// fire-and-forget: ein fehlgeschlagener Log-Eintrag darf die bereits
 /// erfolgreiche Nutzeraktion nie nachträglich als Fehler erscheinen lassen.
 /// Ein Aufruf pro abgeschlossener *logischer* Aktion, nicht pro Kommando.

@@ -381,3 +381,38 @@ pub async fn find_mob_drops(state: State<'_, AppState>, vnum: u32) -> Result<Mob
 
     Ok(MobDropReport { mob: brief, drops, warnings })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn counts_entries_per_file_kind() {
+        let (refs, entries, issues) =
+            refs_from_content(DropFileKind::MobDrop, "Group\tWildhund\n{\n\tMob\t101\n\tType\tdrop\n\t1\t4006\t1\t10\n}\n").unwrap();
+        assert_eq!(entries, 1);
+        assert!(!refs.is_empty());
+        assert!(issues.is_empty());
+
+        let (_, entries, _) = refs_from_content(DropFileKind::EtcDrop, "Grand_Necklace\t0.010000\nSmall_Ring\t0.5\n").unwrap();
+        assert_eq!(entries, 2);
+    }
+
+    #[test]
+    fn reports_structural_errors_in_common_drop() {
+        let (_, rules, issues) = refs_from_content(
+            DropFileKind::CommonDrop,
+            "Schwert\t1\t15\t0.08\t11\t5000\tSchwert\t1\t15\t0.1\t11\t3846\tSchwert\t1\t15\t0.12\t11\t3333\tSchwert\t1\t15\t0.32\t11\t1250\nSchwert\t1\tx\n",
+        )
+        .unwrap();
+        assert_eq!(rules, 1);
+        assert_eq!(issues.len(), 1);
+        assert_eq!(issues[0].location, "Zeile 2");
+        assert_eq!(issues[0].level, "error");
+    }
+
+    #[test]
+    fn unreadable_file_is_an_error() {
+        assert!(refs_from_content(DropFileKind::MobDrop, "Group\tKaputt\n{\n\tMob\tabc\n}\n").is_err());
+    }
+}

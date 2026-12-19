@@ -19,6 +19,11 @@ pub struct ActivityRecord {
     pub summary: String,
 }
 
+/// Einträge, die älter sind, werden beim nächsten Schreiben gelöscht.
+const KEEP_DAYS: i64 = 365;
+/// Obergrenze unabhängig vom Alter, damit die Übersicht schnell bleibt.
+const MAX_ROWS: i64 = 20_000;
+
 pub fn record(
     conn: &Connection,
     module: &str,
@@ -34,7 +39,18 @@ pub fn record(
         rusqlite::params![created_at, module, action, target_kind, target_ref, summary],
     )
     .map_err(|e| e.to_string())?;
-    Ok(conn.last_insert_rowid())
+    let id = conn.last_insert_rowid();
+    prune(conn, id, chrono::Local::now())?;
+    Ok(id)
+}
+
+/// Löscht Einträge älter als `KEEP_DAYS` und alles jenseits der neuesten
+/// `MAX_ROWS` (über die fortlaufende id, ohne Tabellen-Scan nach Anzahl).
+fn prune(conn: &Connection, newest_id: i64, now: chrono::DateTime<chrono::Local>) -> Result<(), String> {
+    let cutoff = (now - chrono::Duration::days(KEEP_DAYS)).to_rfc3339();
+    conn.execute("DELETE FROM activity_log WHERE created_at < ?1 OR id <= ?2", rusqlite::params![cutoff, newest_id - MAX_ROWS])
+        .map_err(|e| e.to_string())?;
+    Ok(())
 }
 
 fn row_to_record(row: &rusqlite::Row) -> rusqlite::Result<ActivityRecord> {
@@ -101,6 +117,33 @@ mod tests {
         assert_eq!(entries[0].id, id);
         assert_eq!(entries[0].module, "item-editor");
         assert_eq!(entries[0].target_ref.as_deref(), Some("3219"));
+    }
+
+    #[test]
+    fn drops_entries_older_than_a_year() {
+        let conn = scratch_conn();
+        let old = (chrono::Local::now() - chrono::Duration::days(KEEP_DAYS + 1)).to_rfc3339();
+        conn.execute("INSERT INTO activity_log (created_at, module, action, summary) VALUES (?1, 'm', 'a', 'alt')", rusqlite::params![old])
+            .unwrap();
+        record(&conn, "m", "a", None, None, "neu").unwrap();
+        let entries = list(&conn, None, None).unwrap();
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].summary, "neu");
+    }
+
+    #[test]
+    fn keeps_at_most_max_rows() {
+        let conn = scratch_conn();
+        let now = chrono::Local::now().to_rfc3339();
+        conn.execute_batch("BEGIN").unwrap();
+        for _ in 0..MAX_ROWS + 5 {
+            conn.execute("INSERT INTO activity_log (created_at, module, action, summary) VALUES (?1, 'm', 'a', 's')", [&now]).unwrap();
+        }
+        conn.execute_batch("COMMIT").unwrap();
+        record(&conn, "m", "a", None, None, "neuester").unwrap();
+        let count: i64 = conn.query_row("SELECT COUNT(*) FROM activity_log", [], |r| r.get(0)).unwrap();
+        assert_eq!(count, MAX_ROWS);
+        assert_eq!(list(&conn, None, None).unwrap()[0].summary, "neuester");
     }
 
     #[test]

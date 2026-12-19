@@ -92,50 +92,58 @@ fn mysql_connection_settings(state: &State<'_, AppState>) -> Result<(String, u16
     Ok((host, port, username))
 }
 
-/// Creates a full mysqldump backup on the remote server. On failure, also
-/// fires a webhook notification (if configured) - this is exactly the
-/// "fehlgeschlagenes Backup" case the notification feature was requested
-/// for, so it's wired in directly rather than left to the frontend to guess.
-#[tauri::command]
-pub async fn create_database_backup(state: State<'_, AppState>) -> Result<String, String> {
-    let (config, auth) = stored_ssh_auth(&state)?;
-    let (dir, configured_databases) = db_backup_settings(&state)?;
-    let (host, port, username) = mysql_connection_settings(&state)?;
+/// Wie viele eigene Backups beim Anlegen eines neuen behalten werden
+/// (Einstellung `db_backup_keep`, 0 = alle behalten).
+fn db_backup_keep(state: &State<'_, AppState>) -> Result<u32, String> {
+    let conn = state.settings_db.lock().map_err(|e| e.to_string())?;
+    Ok(settings::get_path(&conn, "db_backup_keep")?.and_then(|v| v.trim().parse().ok()).unwrap_or(db_backup::DEFAULT_KEEP))
+}
+
+/// Führt einen Dump aller konfigurierten (und vorhandenen) Datenbanken aus.
+/// Gibt den Pfad und die übersprungenen Datenbanken zurück.
+async fn dump_databases(state: &State<'_, AppState>, filename: &str, keep: Option<u32>) -> Result<(String, Vec<String>), String> {
+    let (config, auth) = stored_ssh_auth(state)?;
+    let (dir, configured_databases) = db_backup_settings(state)?;
+    let (host, port, username) = mysql_connection_settings(state)?;
     let password =
         credentials::get_secret("mysql_password").map_err(|_| "Kein MySQL-Passwort im Credential-Manager gefunden.".to_string())?;
+    let stdin = db_backup::password_stdin(&password)?;
 
     // mysqldump --databases aborts the *entire* dump the moment even one
     // named database doesn't exist (real live failure: the default guess
     // included "website", not present on this server) - check against what
     // actually exists first so a stale/wrong name only drops that one
     // database instead of failing the whole backup.
-    let pool = require_pool(&state).await?;
+    let pool = require_pool(state).await?;
     let real_databases = crate::db::explorer::list_databases(&pool).await?;
     let (databases, skipped) = db_backup::split_existing_databases(&configured_databases, &real_databases);
     if databases.is_empty() {
         return Err(format!("Keine der konfigurierten Datenbanken existiert auf diesem Server: {}", configured_databases.join(", ")));
     }
 
-    let filename = db_backup::backup_filename(chrono::Local::now());
-    let command = db_backup::build_dump_command(&host, port, &username, &password, &databases, &dir, &filename);
+    let script = db_backup::build_dump_script(&host, port, &username, &databases, &dir, filename, keep);
+    let result = ssh::run_command_with_stdin(&config, &auth, &db_backup::wrap_sh(&script), &stdin, |_| {}).await?;
+    if result.exit_status != Some(0) {
+        return Err(format!("Datenbank-Backup fehlgeschlagen (Exit-Code {:?}):\n{}", result.exit_status, result.output));
+    }
+    Ok((format!("{}/{filename}", dir.trim_end_matches('/')), skipped))
+}
 
-    let result = ssh::run_command_streaming(&config, &auth, &command, |_| {}).await;
-    match result {
-        Ok(r) if r.exit_status == Some(0) => {
-            let path = format!("{dir}/{filename}");
-            if skipped.is_empty() {
-                Ok(path)
-            } else {
-                Ok(format!("{path} (übersprungen, da auf diesem Server nicht vorhanden: {})", skipped.join(", ")))
-            }
-        }
-        Ok(r) => {
-            let message = format!("M2Manager: Datenbank-Backup fehlgeschlagen (Exit-Code {:?}):\n{}", r.exit_status, r.output);
-            notify_webhook_best_effort(&state, &message).await;
-            Err(message)
-        }
+/// Creates a full mysqldump backup on the remote server (gzip-komprimiert,
+/// alte eigene Backups über `db_backup_keep` hinaus werden gelöscht). On
+/// failure, also fires a webhook notification (if configured) - this is
+/// exactly the "fehlgeschlagenes Backup" case the notification feature was
+/// requested for, so it's wired in directly rather than left to the
+/// frontend to guess.
+#[tauri::command]
+pub async fn create_database_backup(state: State<'_, AppState>) -> Result<String, String> {
+    let keep = db_backup_keep(&state)?;
+    let filename = db_backup::backup_filename(chrono::Local::now());
+    match dump_databases(&state, &filename, Some(keep)).await {
+        Ok((path, skipped)) if skipped.is_empty() => Ok(path),
+        Ok((path, skipped)) => Ok(format!("{path} (übersprungen, da auf diesem Server nicht vorhanden: {})", skipped.join(", "))),
         Err(e) => {
-            let message = format!("M2Manager: Datenbank-Backup fehlgeschlagen: {e}");
+            let message = format!("M2Manager: {e}");
             notify_webhook_best_effort(&state, &message).await;
             Err(e)
         }
@@ -145,21 +153,33 @@ pub async fn create_database_backup(state: State<'_, AppState>) -> Result<String
 /// Restores a database dump already sitting on the remote server (created by
 /// `create_database_backup` or dropped in manually) - overwrites the current
 /// contents of every database in the dump, hence the confirmation-heavy UI.
+/// Vorher wird der aktuelle Stand automatisch gesichert (ohne Aufräumen, damit
+/// das gewählte Backup nicht gelöscht wird); scheitert das, wird nichts
+/// wiederhergestellt. Gibt den Pfad dieser Sicherung zurück.
 #[tauri::command]
-pub async fn restore_database_backup(state: State<'_, AppState>, backup_path: String) -> Result<(), String> {
+pub async fn restore_database_backup(state: State<'_, AppState>, backup_path: String) -> Result<String, String> {
     let (dir, _) = db_backup_settings(&state)?;
     ensure_under_dir(&backup_path, &dir)?;
     let (config, auth) = stored_ssh_auth(&state)?;
     let (host, port, username) = mysql_connection_settings(&state)?;
     let password =
         credentials::get_secret("mysql_password").map_err(|_| "Kein MySQL-Passwort im Credential-Manager gefunden.".to_string())?;
+    let stdin = db_backup::password_stdin(&password)?;
 
-    let command = db_backup::build_restore_command(&host, port, &username, &password, &backup_path);
-    let result = ssh::run_command_streaming(&config, &auth, &command, |_| {}).await?;
+    let safety_name = db_backup::safety_backup_filename(chrono::Local::now());
+    let (safety_path, _) = dump_databases(&state, &safety_name, None)
+        .await
+        .map_err(|e| format!("Sicherung des aktuellen Stands fehlgeschlagen, es wurde nichts wiederhergestellt.\n{e}"))?;
+
+    let script = db_backup::build_restore_script(&host, port, &username, &backup_path);
+    let result = ssh::run_command_with_stdin(&config, &auth, &db_backup::wrap_sh(&script), &stdin, |_| {}).await?;
     if result.exit_status != Some(0) {
-        return Err(format!("Wiederherstellung fehlgeschlagen (Exit-Code {:?}):\n{}", result.exit_status, result.output));
+        return Err(format!(
+            "Wiederherstellung fehlgeschlagen (Exit-Code {:?}). Der vorherige Stand ist gesichert in {safety_path}.\n{}",
+            result.exit_status, result.output
+        ));
     }
-    Ok(())
+    Ok(safety_path)
 }
 
 /// Permanent delete (no backup-of-backup) - see `ssh::delete_remote_file`.

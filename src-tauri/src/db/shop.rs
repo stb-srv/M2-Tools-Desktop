@@ -395,3 +395,16 @@ pub async fn delete_shop(pool: &MySqlPool, shop_vnum: i32) -> Result<(), String>
     tx.commit().await.map_err(|e| e.to_string())?;
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::decode_name;
+
+    #[test]
+    fn decodes_windows_1252_and_stops_at_nul() {
+        assert_eq!(decode_name(b"Schwert+9"), "Schwert+9");
+        assert_eq!(decode_name(&[b'B', 0xE4, b'r', 0, b'x', b'x']), "Bär");
+        assert_eq!(decode_name(b"  Trank \0"), "Trank");
+        assert_eq!(decode_name(b""), "");
+    }
+}
