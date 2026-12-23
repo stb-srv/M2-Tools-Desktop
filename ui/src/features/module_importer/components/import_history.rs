@@ -1,4 +1,4 @@
-use crate::components::{Button, ButtonSize, ButtonVariant, Icon};
+use crate::components::{Button, ButtonSize, ButtonVariant, EmptyState, Icon};
 use crate::features::module_importer::shared::join_vnums;
 use crate::tauri::{invoke0, invoke_unit};
 use crate::util::format::de_datetime;
@@ -62,7 +62,7 @@ pub fn ImportHistory(#[prop(into)] refresh_key: Signal<u32>) -> impl IntoView {
         <section class="space-y-2 rounded-lg border border-border p-4">
             <h2 class="text-sm font-medium text-muted-foreground">"Importierte Pakete (Verlauf)"</h2>
             {move || if batches.with(|b| b.is_empty()) {
-                view! { <p class="text-sm text-muted-foreground">"Noch keine Importe in diesem Verlauf."</p> }.into_any()
+                view! { <EmptyState icon="History" title="Noch keine Importe"/> }.into_any()
             } else {
                 view! {
                     <div class="space-y-2">

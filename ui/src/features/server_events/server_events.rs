@@ -33,7 +33,7 @@ fn CopyButton(#[prop(into)] text: Signal<String>) -> impl IntoView {
             }
         >
             {move || if copied.get() {
-                view! { <Icon name="Check" class="size-3.5 text-green-600"/> }.into_any()
+                view! { <Icon name="Check" class="size-3.5 text-success"/> }.into_any()
             } else {
                 view! { <Icon name="Copy" class="size-3.5"/> }.into_any()
             }}
@@ -235,7 +235,7 @@ pub fn ServerEvents() -> impl IntoView {
                 </Button>
             </div>
 
-            <div class="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400">
+            <div class="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm text-warning">
                 <Icon name="Info" class="mt-0.5 size-4 shrink-0"/>
                 <span>
                     "Änderungen hier landen in derselben Tabelle wie der Ingame-GM-Befehl "<code>"eventflag"</code>", wirken aber - anders als der Ingame-Befehl - "

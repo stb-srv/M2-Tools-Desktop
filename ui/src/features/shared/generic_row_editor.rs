@@ -266,7 +266,7 @@ pub fn GenericRowEditor(
 
                 {move || save_error.get().map(|e| view! { <p class="text-sm text-destructive">{e}</p> })}
                 <Show when=move || save_ok.get()>
-                    <p class="flex items-center gap-1 text-sm text-green-600">
+                    <p class="flex items-center gap-1 text-sm text-success">
                         <Icon name="CheckCircle2" class="size-4"/>
                         " Gespeichert."
                     </p>

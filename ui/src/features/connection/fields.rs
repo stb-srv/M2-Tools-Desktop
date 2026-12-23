@@ -60,7 +60,7 @@ pub fn PasswordField(
                 placeholder=move || saved_placeholder(saved.get(), placeholder.as_deref().unwrap_or(""))
                 class="w-full rounded-md border border-border bg-background px-3 py-2 pr-8 text-sm"
             />
-            <button
+            <button title="Passwort anzeigen/verbergen" aria-label="Passwort anzeigen/verbergen"
                 type="button"
                 tabindex="-1"
                 on:click=move |_| visible.update(|v| *v = !*v)
@@ -268,7 +268,7 @@ impl ConnectionTest {
 pub fn TestResult(#[prop(into)] state: Signal<TestState>, #[prop(into)] error: Signal<Option<String>>) -> impl IntoView {
     move || match state.get() {
         TestState::Ok => view! {
-            <span class="flex items-center gap-1 text-sm text-green-600">
+            <span class="flex items-center gap-1 text-sm text-success">
                 <Icon name="CheckCircle2" class="size-4"/>
                 "Verbindung klappt"
             </span>

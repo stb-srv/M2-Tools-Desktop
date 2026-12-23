@@ -30,8 +30,8 @@ impl DiffPart {
 
     pub fn class(&self) -> &'static str {
         match self.kind {
-            PartKind::Added => "bg-green-500/15 text-green-700 dark:text-green-400",
-            PartKind::Removed => "bg-red-500/15 text-red-700 dark:text-red-400",
+            PartKind::Added => "bg-success/15 text-success",
+            PartKind::Removed => "bg-destructive/15 text-destructive",
             PartKind::Unchanged => "text-muted-foreground",
         }
     }

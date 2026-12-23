@@ -173,7 +173,7 @@ pub fn ItemFlagsSection(
                                         "value0 = Schriftrollen-ID — 0-6 sind fest im Server-Quellcode belegt (Chukbok, Hyuniron, Yongsin, Musin, Yagong, Memo, B-Dragon). Für eine neue, generische Schriftrolle einen Wert ≥ 7 verwenden."
                                     </p>
                                     {(0..=6).contains(&v0).then(|| view! {
-                                        <p class="flex items-center gap-1 text-amber-600 dark:text-amber-400">
+                                        <p class="flex items-center gap-1 text-warning">
                                             <Icon name="AlertTriangle" class="size-3.5 shrink-0"/>
                                             " value0 = " {v0}
                                             " kollidiert mit einer fest verdrahteten Alt-Schriftrolle — für eine neue generische Schriftrolle mindestens 7 verwenden."

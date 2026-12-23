@@ -132,7 +132,7 @@ pub fn UpdatesTab() -> impl IntoView {
                 </Button>
 
                 <Show when=move || status.get() == UpdateStatus::UpToDate>
-                    <p class="text-sm text-green-600">"Du hast bereits die neueste Version."</p>
+                    <p class="text-sm text-success">"Du hast bereits die neueste Version."</p>
                 </Show>
                 {move || error.get().map(|e| view! {
                     <div class="space-y-2 rounded-md border border-destructive/40 bg-destructive/10 p-3">
@@ -159,7 +159,7 @@ pub fn UpdatesTab() -> impl IntoView {
                     }
                     let (version, body) = update.get()?;
                     Some(view! {
-                        <div class="space-y-2 rounded-md border border-blue-500/40 bg-blue-500/10 p-3">
+                        <div class="space-y-2 rounded-md border border-primary/40 bg-primary/10 p-3">
                             <p class="text-sm font-medium">{format!("Update verfügbar: v{version}")}</p>
                             {body.filter(|b| !b.trim().is_empty()).map(|b| view! {
                                 <div class="max-h-80 overflow-y-auto rounded-md border border-border bg-card p-3">
@@ -184,7 +184,7 @@ pub fn UpdatesTab() -> impl IntoView {
                 }}
 
                 <Show when=move || installed.get()>
-                    <div class="space-y-2 rounded-md border border-green-500/40 bg-green-500/10 p-3">
+                    <div class="space-y-2 rounded-md border border-success/40 bg-success/10 p-3">
                         <p class="text-sm">"Installiert. Neustart nötig, um die neue Version zu verwenden."</p>
                         <Button on_click=restart disabled=restarting>
                             {move || if restarting.get() { "Starte neu…" } else { "Jetzt neu starten" }}

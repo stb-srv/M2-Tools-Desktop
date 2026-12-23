@@ -413,7 +413,7 @@ pub fn RegenMapView(
                     <div class="space-y-2">
                         <div class="flex items-center justify-between">
                             <span class="text-xs font-medium text-muted-foreground">"Auswahl"</span>
-                            <Button variant=ButtonVariant::Ghost size=ButtonSize::IconSm on_click=move |_| selected_index.set(None)>
+                            <Button title="Auswahl aufheben" variant=ButtonVariant::Ghost size=ButtonSize::IconSm on_click=move |_| selected_index.set(None)>
                                 <Icon name="X" class="size-3.5"/>
                             </Button>
                         </div>

@@ -2,7 +2,7 @@
 //! `src/features/box-editor/BoxEditor.tsx`. Lebt als Tab "Item-Gruppen" im
 //! Drop-Generator.
 
-use crate::components::{toast, Button, ButtonSize, ButtonVariant, Icon, PageHeader};
+use crate::components::{toast, Button, ButtonSize, ButtonVariant, EmptyState, Icon, PageHeader};
 use crate::features::mob_drop_editor::components::shared::{fmt_num, js_number, js_number_or, Field, NumInput};
 use crate::features::shared::{ChangePreview, EntityBrowser, EntityKind, EntityRow, RestartServerButton, RowRenderer};
 use crate::store::icons::{ensure_icons, icons as icon_cache, IconMap};
@@ -158,7 +158,7 @@ fn BoxVnumHint(#[prop(into)] vnum: Signal<f64>) -> impl IntoView {
             .into_any(),
             ProtoState::Found(p) => view! {
                 <p class="flex items-center gap-1 text-xs text-muted-foreground">
-                    <Icon name="CheckCircle2" class="size-3.5 shrink-0 text-green-600"/>
+                    <Icon name="CheckCircle2" class="size-3.5 shrink-0 text-success"/>
                     {format!("\"{}\" (GIFTBOX, stapelbar)", p.display_name())}
                 </p>
             }
@@ -235,9 +235,9 @@ fn BoxItemPicker(#[prop(into)] on_pick: Callback<i64>) -> impl IntoView {
             statuses.with(|s| s.get(&vnum).cloned()).map(|status| {
                 let ready = status.as_ref().is_some_and(box_item_is_ready);
                 if ready {
-                    view! { <span class="ml-1 text-green-600">"(bereits eingerichtet)"</span> }.into_any()
+                    view! { <span class="ml-1 text-success">"(bereits eingerichtet)"</span> }.into_any()
                 } else {
-                    view! { <span class="ml-1 text-amber-600">"(wird umgestellt)"</span> }.into_any()
+                    view! { <span class="ml-1 text-warning">"(wird umgestellt)"</span> }.into_any()
                 }
             })
         })
@@ -609,13 +609,13 @@ pub fn BoxEditor() -> impl IntoView {
                 <code>"ITEM_GIFTBOX"</code>
                 " im Server-Quellcode: jedes Öffnen zieht 1 vom Stapel ab."
             </p>
-            <p class="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400">
+            <p class="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm text-warning">
                 <Icon name="Info" class="mt-0.5 size-4 shrink-0"/>
                 "Damit eine Kiste diese Tabelle überhaupt nutzt, muss ihr " <code>"item_proto.type"</code> " auf "
                 <strong>"GIFTBOX (23)"</strong>
                 " stehen und „Stapelbar\" gesetzt sein - über „Item suchen & einrichten…\" bei der Kisten-Item-VNUM lässt sich das jetzt auch direkt hier erledigen, statt umständlich im Item-Editor."
             </p>
-            <div class="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400">
+            <div class="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm text-warning">
                 <Icon name="Info" class="mt-0.5 size-4 shrink-0"/>
                 <span>
                     "Änderungen wirken erst nach einem " <strong>"Server-Neustart"</strong> " - "
@@ -696,7 +696,7 @@ pub fn BoxEditor() -> impl IntoView {
                 <div class="flex gap-4">
                     <div class="w-64 shrink-0 space-y-1 rounded-lg border border-border p-2">
                         <Show when=move || group_count() == 0>
-                            <p class="p-2 text-sm text-muted-foreground">"Keine Gruppen."</p>
+                            <EmptyState icon="Box" title="Keine Kisten-Gruppen" hint="Oben mit „Neue Kisten-Gruppe“ anlegen." compact=true/>
                         </Show>
                         <For each=move || 0..group_count() key=|i| *i let:i>
                             <button

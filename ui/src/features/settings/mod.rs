@@ -9,12 +9,11 @@ pub mod server_paths_tab;
 pub mod shared;
 pub mod updates_tab;
 
-use crate::components::{Button, ButtonSize, ButtonVariant, Icon};
+use crate::components::{Icon, PageHeader};
 use crate::i18n::t;
 use crate::store::navigation::Section;
 use crate::store::settings_section::{settings_section, SettingsSection};
 use crate::store::update::update_store;
-use crate::util::open_manual;
 use leptos::prelude::*;
 
 struct SectionDef {
@@ -28,7 +27,7 @@ const SECTIONS: [SectionDef; 6] = [
     SectionDef {
         id: SettingsSection::General,
         label: "Allgemein",
-        description: "Design, Sprache, Größe der Oberfläche und Voreinstellungen für die Editoren.",
+        description: "Design, Größe der Oberfläche und Voreinstellungen für die Editoren.",
         icon: "SlidersHorizontal",
     },
     SectionDef {
@@ -105,7 +104,7 @@ pub fn Settings() -> impl IntoView {
                     <span class="flex-1 whitespace-nowrap">{s.label}</span>
                     <Show when=move || id == SettingsSection::Updates && update_available()>
                         <span class=move || {
-                            if active() { "size-2 shrink-0 rounded-full bg-primary-foreground" } else { "size-2 shrink-0 rounded-full bg-blue-500" }
+                            if active() { "size-2 shrink-0 rounded-full bg-primary-foreground" } else { "size-2 shrink-0 rounded-full bg-primary" }
                         }></span>
                     </Show>
                     <Show when=active>
@@ -129,17 +128,7 @@ pub fn Settings() -> impl IntoView {
 
     view! {
         <div class="space-y-6">
-            <div class="flex items-center gap-2">
-                <h1 class="text-2xl font-semibold">{move || t("settings.title")}</h1>
-                <Button
-                    variant=ButtonVariant::Ghost
-                    size=ButtonSize::IconSm
-                    title="Hilfe zu diesem Modul"
-                    on_click=move |_| open_manual(Some(Section::Settings.into()))
-                >
-                    <Icon name="HelpCircle" class="size-4"/>
-                </Button>
-            </div>
+            <PageHeader module=Section::Settings title=Signal::derive(move || t("settings.title"))/>
 
             <div class="grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)] xl:gap-8">
                 // Schmal: Bereiche als waagerechte Leiste; ab lg links als feste Spalte.

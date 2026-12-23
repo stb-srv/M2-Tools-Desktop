@@ -380,7 +380,7 @@ pub fn CreateQuestModal(#[prop(into)] on_close: Callback<()>, #[prop(into)] on_c
                 <div class="flex items-center justify-between">
                     <span class="text-xs font-medium">"Etage " {index + 1}</span>
                     <Show when=move || { floor_count.get() > 1 }>
-                        <Button
+                        <Button title="Etage entfernen"
                             variant=ButtonVariant::Ghost
                             size=ButtonSize::IconSm
                             on_click=move |_| dungeon_form.update(|d| if d.floors.len() > 1 { d.floors.remove(index); })
@@ -497,7 +497,7 @@ pub fn CreateQuestModal(#[prop(into)] on_close: Callback<()>, #[prop(into)] on_c
                 <div class="flex items-center justify-between">
                     <span class="text-xs font-medium">"Schritt " {index + 1}</span>
                     <Show when=move || { step_count.get() > 1 }>
-                        <Button
+                        <Button title="Schritt entfernen"
                             variant=ButtonVariant::Ghost
                             size=ButtonSize::IconSm
                             on_click=move |_| multi_form.update(|m| if m.steps.len() > 1 { m.steps.remove(index); })
@@ -655,7 +655,7 @@ pub fn CreateQuestModal(#[prop(into)] on_close: Callback<()>, #[prop(into)] on_c
                                     .into_any()
                                 } else {
                                     view! {
-                                        <div class="space-y-1.5 rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-700 dark:text-amber-400">
+                                        <div class="space-y-1.5 rounded-md border border-warning/40 bg-warning/10 p-2 text-xs text-warning">
                                             {notes.into_iter().map(|n| view! { <p>{n}</p> }).collect_view()}
                                             {move || {
                                                 description_unresolved

@@ -208,7 +208,7 @@ pub fn SetupWizard(#[prop(into)] on_complete: Callback<()>) -> impl IntoView {
                             </Button>
                             {move || {
                                 if client_test.get() == TestState::Ok {
-                                    view! { <span class="text-sm text-green-600">"granny2.dll gefunden"</span> }.into_any()
+                                    view! { <span class="text-sm text-success">"granny2.dll gefunden"</span> }.into_any()
                                 } else {
                                     view! { <TestResult state=client_test error=client_error/> }.into_any()
                                 }

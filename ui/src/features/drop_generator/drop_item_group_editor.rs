@@ -276,7 +276,7 @@ pub fn DropItemGroupEditor() -> impl IntoView {
                 </span>
             </div>
 
-            <div class="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400">
+            <div class="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm text-warning">
                 <Icon name="AlertTriangle" class="mt-0.5 size-4 shrink-0"/>
                 <span>
                     "Wirkt erst nach einem kompletten Server-Neustart (kein " <code>"/reload"</code>
@@ -337,7 +337,7 @@ pub fn DropItemGroupEditor() -> impl IntoView {
                                             }}
                                         </button>
                                         <div class="ml-auto">
-                                            <Button variant=ButtonVariant::Ghost size=ButtonSize::IconSm on_click=move |_| remove_group(gi)>
+                                            <Button title="Gruppe entfernen" variant=ButtonVariant::Ghost size=ButtonSize::IconSm on_click=move |_| remove_group(gi)>
                                                 <Icon name="Trash2" class="size-3.5"/>
                                             </Button>
                                         </div>
@@ -396,7 +396,7 @@ pub fn DropItemGroupEditor() -> impl IntoView {
                                                         />
                                                     </td>
                                                     <td class="px-1 py-1 text-right">
-                                                        <Button variant=ButtonVariant::Ghost size=ButtonSize::IconSm on_click=move |_| remove_item(gi, ii)>
+                                                        <Button title="Item entfernen" variant=ButtonVariant::Ghost size=ButtonSize::IconSm on_click=move |_| remove_item(gi, ii)>
                                                             <Icon name="Trash2" class="size-3.5"/>
                                                         </Button>
                                                     </td>
@@ -416,7 +416,7 @@ pub fn DropItemGroupEditor() -> impl IntoView {
                     {move || save_error.get().map(|e| view! { <p class="text-sm text-destructive">{e}</p> })}
                     <Show when=move || save_ok.get()>
                         <div class="flex flex-wrap items-center gap-3">
-                            <p class="flex items-center gap-1 text-sm text-green-600">
+                            <p class="flex items-center gap-1 text-sm text-success">
                                 <Icon name="CheckCircle2" class="size-4"/>
                                 " Gespeichert. Wirkt nach einem Server-Neustart."
                             </p>

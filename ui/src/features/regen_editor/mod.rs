@@ -8,7 +8,7 @@ pub mod model;
 pub mod num_input;
 
 use crate::components::button::button_class;
-use crate::components::{Button, ButtonSize, ButtonVariant, Icon, PageHeader};
+use crate::components::{Button, ButtonSize, ButtonVariant, Icon, Loading, PageHeader};
 use crate::store::navigation::{report_section_dirty, Section};
 use crate::tauri::invoke;
 use crate::util::log_activity;
@@ -317,7 +317,7 @@ pub fn RegenEditor() -> impl IntoView {
             <div class="flex min-h-0 flex-1 gap-4">
                 <div class="flex w-80 shrink-0 flex-col gap-2">
                     <div class="flex items-center gap-1 text-sm">
-                        <Button variant=ButtonVariant::Ghost size=ButtonSize::IconSm on_click=move |_| s.dir.set(s.base_dir.get_untracked())>
+                        <Button title="Zum Hauptordner" variant=ButtonVariant::Ghost size=ButtonSize::IconSm on_click=move |_| s.dir.set(s.base_dir.get_untracked())>
                             <Icon name="Home" class="size-3.5"/>
                         </Button>
                         {move || {
@@ -344,7 +344,7 @@ pub fn RegenEditor() -> impl IntoView {
                                 })
                                 .collect_view()
                         }}
-                        <Button
+                        <Button title="Ordner neu laden"
                             variant=ButtonVariant::Ghost
                             size=ButtonSize::IconSm
                             class="ml-auto"
@@ -434,7 +434,7 @@ pub fn RegenEditor() -> impl IntoView {
                             <code class="text-sm">{move || s.selected_path.get().unwrap_or_default()}</code>
                             <div class="flex items-center gap-2">
                                 {move || s.save_ok.get().map(|m| view! {
-                                    <span class="flex items-center gap-1 text-sm text-green-600">
+                                    <span class="flex items-center gap-1 text-sm text-success">
                                         <Icon name="CheckCircle2" class="size-4"/>
                                         " "
                                         {m}
@@ -464,7 +464,7 @@ pub fn RegenEditor() -> impl IntoView {
                         {move || s.save_error.get().map(|e| view! { <p class="text-sm text-destructive">{e}</p> })}
                         {move || s.content_error.get().map(|e| view! { <p class="text-sm text-destructive">{e}</p> })}
                         <Show when=move || s.content_loading.get()>
-                            <p class="text-sm text-muted-foreground">"Lade…"</p>
+                            <Loading/>
                         </Show>
 
                         <Show when=move || line_count.get().is_some() && editor_mode.get() == EditorMode::Table>
@@ -489,7 +489,7 @@ pub fn RegenEditor() -> impl IntoView {
                         <Show when=move || line_count.get().is_some() && editor_mode.get() == EditorMode::Map>
                             <div class="min-h-0 flex-1">
                                 <Show when=move || s.map_loading.get()>
-                                    <p class="p-2 text-sm text-muted-foreground">"Lade Karte…"</p>
+                                    <Loading text="Lade Karte…" class="p-2"/>
                                 </Show>
                                 {move || s.map_error.get().map(|e| view! { <p class="p-2 text-sm text-destructive">{e}</p> })}
                                 <Show when=move || s.map_image.with(|m| m.is_some())>
@@ -544,7 +544,7 @@ pub fn RegenEditor() -> impl IntoView {
                     </p>
                     {move || s.map_folders_error.get().map(|e| view! { <p class="text-sm text-destructive">{e}</p> })}
                     <Show when=move || s.map_folders.with(|f| f.is_none()) && s.map_folders_error.with(|e| e.is_none())>
-                        <p class="text-sm text-muted-foreground">"Lade Kartenordner…"</p>
+                        <Loading text="Lade Kartenordner…"/>
                     </Show>
                     <Show when=move || s.map_folders.with(|f| f.as_ref().is_some_and(|f| f.is_empty()))>
                         <p class="text-sm text-muted-foreground">

@@ -202,7 +202,7 @@ pub fn EntityBrowser(
                                 page.set(0);
                             }
                             class=move || if use_cache.get() {
-                                "flex items-center gap-1 rounded-full border px-2 py-0.5 border-amber-500/50 bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                                "flex items-center gap-1 rounded-full border px-2 py-0.5 border-warning/50 bg-warning/10 text-warning"
                             } else {
                                 "flex items-center gap-1 rounded-full border px-2 py-0.5 border-border"
                             }
@@ -295,7 +295,7 @@ pub fn EntityBrowser(
                         </label>
                         <Show when=move || { total_pages() > 1 }>
                             <div class="flex gap-1">
-                                <Button
+                                <Button title="Vorherige Seite"
                                     variant=ButtonVariant::Outline
                                     size=ButtonSize::IconSm
                                     on_click=move |_| page.update(|p| *p = (*p - 1).max(0))
@@ -303,7 +303,7 @@ pub fn EntityBrowser(
                                 >
                                     <Icon name="ChevronLeft" class="size-3.5"/>
                                 </Button>
-                                <Button
+                                <Button title="Nächste Seite"
                                     variant=ButtonVariant::Outline
                                     size=ButtonSize::IconSm
                                     on_click=move |_| page.update(|p| *p = (*p + 1).min(total_pages() - 1))

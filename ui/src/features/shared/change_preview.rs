@@ -70,8 +70,8 @@ pub fn summarize(old: &str, new: &str, context: usize) -> Summary {
 
 fn row_class(kind: PartKind) -> &'static str {
     match kind {
-        PartKind::Added => "bg-green-500/15 text-green-700 dark:text-green-400",
-        PartKind::Removed => "bg-red-500/15 text-red-700 dark:text-red-400",
+        PartKind::Added => "bg-success/15 text-success",
+        PartKind::Removed => "bg-destructive/15 text-destructive",
         PartKind::Unchanged => "text-muted-foreground",
     }
 }
@@ -98,7 +98,7 @@ pub fn ChangePreview(kind: &'static str, data: serde_json::Value) -> impl IntoVi
                     </p>
                 }.into_any(),
                 Some(Err(e)) => view! {
-                    <p class="text-xs text-amber-600 dark:text-amber-400">"Keine Vorschau möglich: " {e}</p>
+                    <p class="text-xs text-warning">"Keine Vorschau möglich: " {e}</p>
                 }.into_any(),
                 Some(Ok((path, is_new, s))) => {
                     let unchanged = s.added == 0 && s.removed == 0;
@@ -106,7 +106,7 @@ pub fn ChangePreview(kind: &'static str, data: serde_json::Value) -> impl IntoVi
                         <p class="text-xs text-muted-foreground">
                             {if is_new { format!("{path} wird neu angelegt.") } else { format!("Änderungen an {path}:") }}
                             " "
-                            <span class="text-green-600">{format!("+{}", s.added)}</span>
+                            <span class="text-success">{format!("+{}", s.added)}</span>
                             " / "
                             <span class="text-destructive">{format!("−{}", s.removed)}</span>
                             " Zeilen"

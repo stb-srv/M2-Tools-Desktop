@@ -1,5 +1,5 @@
 use super::diff::{diff_lines, has_changes};
-use crate::components::{toast, Button, ButtonSize, ButtonVariant, Icon, PageHeader};
+use crate::components::{toast, Button, ButtonSize, ButtonVariant, Icon, Loading, PageHeader};
 use crate::store::navigation::Section;
 use crate::tauri::invoke;
 use crate::util::log_activity;
@@ -181,7 +181,7 @@ pub fn BackupBrowser() -> impl IntoView {
             </div>
 
             <div class="flex items-center gap-1 text-sm">
-                <Button variant=ButtonVariant::Ghost size=ButtonSize::IconSm on_click=move |_| set_dir(root.get_untracked())>
+                <Button title="Zum Backup-Hauptordner" variant=ButtonVariant::Ghost size=ButtonSize::IconSm on_click=move |_| set_dir(root.get_untracked())>
                     <Icon name="Home" class="size-3.5"/>
                 </Button>
                 {move || {
@@ -205,7 +205,7 @@ pub fn BackupBrowser() -> impl IntoView {
                         }
                     }).collect_view()
                 }}
-                <Button
+                <Button title="Ordner neu laden"
                     variant=ButtonVariant::Ghost
                     size=ButtonSize::IconSm
                     class="ml-auto"
@@ -244,7 +244,7 @@ pub fn BackupBrowser() -> impl IntoView {
                                     class="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-sm hover:bg-muted"
                                 >
                                     {if is_backup_folder {
-                                        view! { <Icon name="FolderArchive" class="size-4 text-amber-500"/> }.into_any()
+                                        view! { <Icon name="FolderArchive" class="size-4 text-warning"/> }.into_any()
                                     } else {
                                         view! { <Icon name="Folder" class="size-4 text-muted-foreground"/> }.into_any()
                                     }}
@@ -295,12 +295,12 @@ pub fn BackupBrowser() -> impl IntoView {
                 <crate::components::Modal class="flex max-h-[80vh] w-[52rem] flex-col gap-3 rounded-lg border border-border bg-card p-4">
                     <div class="flex items-center justify-between">
                         <p class="text-sm font-medium">"Diff: "{last_segment(&path)}</p>
-                        <button on:click=move |_| diff_path.set(None) class="text-muted-foreground hover:text-foreground">
+                        <button title="Vergleich schließen" aria-label="Vergleich schließen" on:click=move |_| diff_path.set(None) class="text-muted-foreground hover:text-foreground">
                             <Icon name="X" class="size-4"/>
                         </button>
                     </div>
                     <Show when=move || diff_loading.get()>
-                        <p class="text-sm text-muted-foreground">"Lade…"</p>
+                        <Loading/>
                     </Show>
                     {move || diff_error.get().map(|e| view! { <p class="text-sm text-destructive">{e}</p> })}
                     {move || diff_data.get().map(|d| view! {

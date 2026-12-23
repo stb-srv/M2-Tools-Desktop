@@ -165,7 +165,7 @@ pub fn CommandPalette() -> impl IntoView {
                                                         <span class=move || if is_active() {
                                                             "size-1.5 shrink-0 rounded-full bg-primary-foreground"
                                                         } else {
-                                                            "size-1.5 shrink-0 rounded-full bg-amber-500"
+                                                            "size-1.5 shrink-0 rounded-full bg-warning"
                                                         }></span>
                                                     </Show>
                                                 </button>

@@ -308,7 +308,7 @@ fn report_view(report: ItemUsageReport) -> AnyView {
     if !report.warnings.is_empty() {
         parts.push(
             view! {
-                <p class="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-700 dark:text-amber-400">
+                <p class="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 p-2 text-xs text-warning">
                     <Icon name="AlertTriangle" class="mt-0.5 size-3.5 shrink-0"/>
                     <span>{report.warnings.join(" · ")}</span>
                 </p>
@@ -339,7 +339,7 @@ pub fn ItemUsageModal(vnum: i64, #[prop(into)] on_close: Callback<()>) -> impl I
         <crate::components::Modal class="flex max-h-[80vh] w-[36rem] flex-col gap-3 rounded-lg border border-border bg-card p-4" overlay_class="z-50">
             <div class="flex items-center justify-between">
                 <p class="text-sm font-medium">"Wo wird Item #" {vnum} " benutzt?"</p>
-                <button on:click=move |_| on_close.run(()) class="text-muted-foreground hover:text-foreground">
+                <button title="Schließen" aria-label="Schließen" on:click=move |_| on_close.run(()) class="text-muted-foreground hover:text-foreground">
                     <Icon name="X" class="size-4"/>
                 </button>
             </div>

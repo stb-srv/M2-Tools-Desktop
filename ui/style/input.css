@@ -34,10 +34,13 @@
      --foreground, das beim Dark-Mode-Bugfix schon einmal abgeschwächt
      wurde). --success/--warning ergänzen --destructive als drittes/viertes
      Statuspaar, gleiche Struktur (Farbe + eigene Vordergrundfarbe). */
-  --success: oklch(0.6 0.16 149);
+  /* Dunkel genug, dass text-success/text-warning auf Weiß gut lesbar sind
+     (vorher war die Warnfarbe als Schrift zu blass, deshalb stand überall
+     text-amber-700 von Hand). */
+  --success: oklch(0.53 0.15 150);
   --success-foreground: oklch(0.985 0 0);
-  --warning: oklch(0.75 0.16 75);
-  --warning-foreground: oklch(0.205 0 0);
+  --warning: oklch(0.56 0.16 55);
+  --warning-foreground: oklch(0.985 0 0);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.55 0.2 258);

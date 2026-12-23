@@ -53,8 +53,8 @@ pub fn DropCheckPanel() -> impl IntoView {
             "missing" => ("MinusCircle", "text-muted-foreground", "fehlt".to_string()),
             "unreadable" => ("XCircle", "text-destructive", "nicht lesbar".to_string()),
             _ if errors > 0 => ("XCircle", "text-destructive", format!("{errors} Fehler")),
-            _ if warnings > 0 => ("AlertTriangle", "text-amber-600 dark:text-amber-400", format!("{warnings} Hinweis(e)")),
-            _ => ("CheckCircle2", "text-green-600", "ok".to_string()),
+            _ if warnings > 0 => ("AlertTriangle", "text-warning", format!("{warnings} Hinweis(e)")),
+            _ => ("CheckCircle2", "text-success", "ok".to_string()),
         };
         let issues: Vec<DropCheckIssue> = r.issues.iter().filter(|i| i.file == f.file).cloned().collect();
         view! {
@@ -68,7 +68,7 @@ pub fn DropCheckPanel() -> impl IntoView {
                 {(!issues.is_empty()).then(|| view! {
                     <ul class="ml-6 space-y-0.5">
                         {issues.into_iter().map(|i| view! {
-                            <li class=if i.level == "error" { "text-xs text-destructive" } else { "text-xs text-amber-600 dark:text-amber-400" }>
+                            <li class=if i.level == "error" { "text-xs text-destructive" } else { "text-xs text-warning" }>
                                 <span class="font-medium">{i.location}</span> ": " {i.message}
                             </li>
                         }).collect_view()}
@@ -108,7 +108,7 @@ pub fn DropCheckPanel() -> impl IntoView {
                             <div class="space-y-2">
                                 {files.into_iter().map(|f| file_view(&r, f)).collect_view()}
                                 {r.db_error.clone().map(|e| view! {
-                                    <p class="text-xs text-amber-600 dark:text-amber-400">
+                                    <p class="text-xs text-warning">
                                         "Items und Mobs wurden nicht gegen die Datenbank geprüft: " {e}
                                     </p>
                                 })}

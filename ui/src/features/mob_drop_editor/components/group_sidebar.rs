@@ -25,7 +25,7 @@ pub fn GroupSidebar(
                         class="w-full rounded-md border border-border bg-background py-1 pl-7 pr-2 text-sm"
                     />
                 </div>
-                <Button variant=ButtonVariant::Outline size=ButtonSize::Icon on_click=move |_| on_create_click.run(())>
+                <Button title="Neue Drop-Gruppe anlegen" variant=ButtonVariant::Outline size=ButtonSize::Icon on_click=move |_| on_create_click.run(())>
                     <Icon name="Plus" class="size-4"/>
                 </Button>
             </div>

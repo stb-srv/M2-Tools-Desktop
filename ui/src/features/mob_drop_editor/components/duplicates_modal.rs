@@ -43,7 +43,7 @@ pub fn DuplicatesModal(
                         view! {
                             <div class="flex items-center justify-between gap-2 rounded-md border border-border p-2">
                                 <span class="flex items-start gap-2 text-sm">
-                                    <Icon name="AlertTriangle" class="mt-0.5 size-3.5 shrink-0 text-amber-500"/>
+                                    <Icon name="AlertTriangle" class="mt-0.5 size-3.5 shrink-0 text-warning"/>
                                     <span>
                                         {move || opt_str(with_group(groups, gi, |g| g.name.clone()))}
                                         " "

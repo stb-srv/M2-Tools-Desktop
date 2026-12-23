@@ -17,7 +17,7 @@ pub mod wiki;
 
 pub use wiki::QuestWiki;
 
-use crate::components::{toast, Button, ButtonSize, ButtonVariant, Icon, PageHeader};
+use crate::components::{toast, Button, ButtonSize, ButtonVariant, Icon, Loading, PageHeader};
 use crate::store::navigation::{report_section_dirty, use_pending_selection, Section};
 use crate::tauri::{invoke, invoke0, invoke_unit, listen, Unlisten};
 use crate::util::log_activity;
@@ -368,7 +368,7 @@ pub fn QuestBuilder() -> impl IntoView {
                     >
                         <Icon name="FileSearch" class="size-4"/>
                     </Button>
-                    <Button variant=ButtonVariant::Outline size=ButtonSize::Icon on_click=move |_| creating.set(true)>
+                    <Button title="Neue Quest anlegen" variant=ButtonVariant::Outline size=ButtonSize::Icon on_click=move |_| creating.set(true)>
                         <Icon name="Plus" class="size-4"/>
                     </Button>
                 </div>
@@ -388,7 +388,7 @@ pub fn QuestBuilder() -> impl IntoView {
                                     <span class="text-xs font-medium text-muted-foreground">
                                         {count} " Datei(en) mit Treffer für „" {move || search.get()} "\""
                                     </span>
-                                    <button on:click=move |_| content_results.set(None) class="text-muted-foreground hover:text-foreground">
+                                    <button title="Suchergebnisse schließen" aria-label="Suchergebnisse schließen" on:click=move |_| content_results.set(None) class="text-muted-foreground hover:text-foreground">
                                         <Icon name="X" class="size-3.5"/>
                                     </button>
                                 </div>
@@ -537,7 +537,7 @@ pub fn QuestBuilder() -> impl IntoView {
 
     let editor_area = move || {
         if content_loading.get() {
-            return view! { <p class="text-sm text-muted-foreground">"Lade…"</p> }.into_any();
+            return view! { <Loading/> }.into_any();
         }
         view! {
             <div class="flex min-h-0 flex-1 gap-2">
@@ -577,7 +577,7 @@ pub fn QuestBuilder() -> impl IntoView {
                             </div>
                             <div class="flex items-center gap-2">
                                 {move || save_ok.get().map(|ok| view! {
-                                    <span class="flex items-center gap-1 text-sm text-green-600">
+                                    <span class="flex items-center gap-1 text-sm text-success">
                                         <Icon name="CheckCircle2" class="size-4"/>
                                         " "
                                         {ok}
@@ -690,7 +690,7 @@ pub fn QuestBuilder() -> impl IntoView {
                     <crate::components::Modal class="flex max-h-[70vh] w-[36rem] flex-col gap-3 rounded-lg border border-border bg-card p-4">
                         <div class="flex items-center justify-between">
                             <p class="text-sm font-medium">"Quests kompilieren & neu laden"</p>
-                            <button on:click=move |_| deploy_open.set(false) class="text-muted-foreground hover:text-foreground">
+                            <button title="Schließen" aria-label="Schließen" on:click=move |_| deploy_open.set(false) class="text-muted-foreground hover:text-foreground">
                                 <Icon name="X" class="size-4"/>
                             </button>
                         </div>
@@ -704,7 +704,7 @@ pub fn QuestBuilder() -> impl IntoView {
     };
 
     move || match mode.get() {
-        PageMode::Loading => view! { <p class="text-sm text-muted-foreground">"Lade Quest-Liste…"</p> }.into_any(),
+        PageMode::Loading => view! { <Loading text="Lade Quest-Liste…"/> }.into_any(),
         PageMode::Error => view! {
             <div class="max-w-md space-y-3">
                 <h1 class="text-2xl font-semibold">"Quest Builder"</h1>

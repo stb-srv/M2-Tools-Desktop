@@ -19,6 +19,7 @@ Feature-Historie mit allen Details siehe `docs/archiv/STATUS.md`.
 
 - **DB-Backups werden komprimiert**: Neue Backups werden als `.sql.gz` gespeichert und brauchen deutlich weniger Platz. Ältere `.sql`-Backups lassen sich weiter wiederherstellen.
 - **Aktivitätsprotokoll bleibt schlank**: Einträge, die älter als ein Jahr sind, werden gelöscht, höchstens 20.000 Einträge bleiben erhalten.
+- **Einheitlichere Oberfläche**: Erfolgs- und Warnmeldungen haben überall dieselben Farben und sind im hellen Design besser lesbar. Leere Listen (z. B. Backups, Nachrichten, Server-Profile) zeigen jetzt ein Symbol und einen Hinweis, wie man den ersten Eintrag anlegt. Ladeanzeigen haben überall einen Kreisel. Einstellungen und Mob Drop Editor haben denselben Seitenkopf wie die übrigen Module.
 
 ### Behoben
 
@@ -26,6 +27,7 @@ Feature-Historie mit allen Details siehe `docs/archiv/STATUS.md`.
 - **DB-Backups: Passwort auf dem Server nicht mehr sichtbar**: Beim Sichern und Wiederherstellen stand das MySQL-Passwort im Befehl und war für andere Benutzer auf dem Server sichtbar. Es wird jetzt verdeckt übergeben.
 - **Updates: Fehler beim Installieren werden angezeigt**: Scheiterte der Download oder die Prüfung eines Updates, kam bisher keine Meldung. Jetzt steht der Grund unter Einstellungen › Updates, zusammen mit einem Knopf „Neueste Version manuell herunterladen“. Auch ein gescheiterter Neustart nach dem Update wird gemeldet.
 - **Sicherheitsupdate**: Eine Bibliothek für SSH-Schlüssel (`p521`) ist auf eine Version ohne bekannte Sicherheitslücke aktualisiert. Das Verhalten der App ändert sich dadurch nicht.
+- **Symbol-Buttons beschriftet**: Rund 50 Buttons, die nur aus einem Symbol bestehen (Blättern, Löschen, Schließen, Neu laden …), zeigen jetzt beim Darüberfahren, was sie tun, und werden von Screenreadern vorgelesen.
 
 ### Entwicklung
 
@@ -35,6 +37,7 @@ Feature-Historie mit allen Details siehe `docs/archiv/STATUS.md`.
 - `tauri-plugin-log` (Log-Datei, 2 MB, 5 Dateien), Panic-Hook, Commands `log_ui_error`/`open_log_dir`; `toast::error` schreibt mit ins Log.
 - Suchlogik in `commands/item_usage.rs` in testbare Funktionen ausgelagert; neue Tests für `item_usage`, `drop_check`, `db/shop`.
 - Neuer Workflow „Branches aufräumen“: löscht wöchentlich gemergte Branches ohne offenen Pull Request.
+- Neue Komponenten `EmptyState` und `Loading`; feste Tailwind-Farben für Status durch `success`/`warning`/`destructive` ersetzt (`--success`/`--warning` im hellen Design abgedunkelt). Nie wählbare englische Übersetzung (`i18n/en.json`) entfernt. `quest_templates.rs` in `quest_templates/{mod,dungeon,multi_step}.rs` aufgeteilt.
 
 ## [1.0.4] - 2026-12-07
 

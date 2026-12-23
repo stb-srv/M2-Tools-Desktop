@@ -75,7 +75,7 @@ pub fn StepRow(
     view! {
         <div class="flex items-center gap-2">
             {move || match status.get() {
-                Some(StepStatus::Done) => view! { <Icon name="CheckCircle2" class="size-4 text-green-600"/> }.into_any(),
+                Some(StepStatus::Done) => view! { <Icon name="CheckCircle2" class="size-4 text-success"/> }.into_any(),
                 Some(StepStatus::Error) => view! { <Icon name="AlertTriangle" class="size-4 text-destructive"/> }.into_any(),
                 Some(StepStatus::Running) => view! {
                     <span class="size-4 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent"></span>

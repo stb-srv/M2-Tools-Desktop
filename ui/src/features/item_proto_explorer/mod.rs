@@ -409,7 +409,7 @@ pub fn ItemProtoExplorer() -> impl IntoView {
                         </label>
                         <Show when=move || { total_pages() > 1 }>
                             <div class="flex gap-1">
-                                <Button
+                                <Button title="Vorherige Seite"
                                     variant=ButtonVariant::Outline
                                     size=ButtonSize::IconSm
                                     on_click=move |_| page.update(|p| *p = (*p - 1).max(0))
@@ -417,7 +417,7 @@ pub fn ItemProtoExplorer() -> impl IntoView {
                                 >
                                     <Icon name="ChevronLeft" class="size-3.5"/>
                                 </Button>
-                                <Button
+                                <Button title="Nächste Seite"
                                     variant=ButtonVariant::Outline
                                     size=ButtonSize::IconSm
                                     on_click=move |_| page.update(|p| *p = (*p + 1).min(total_pages() - 1))

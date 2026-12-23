@@ -214,8 +214,8 @@ pub fn AccountSection() -> impl IntoView {
             {move || {
                 let active: Vec<BanRecord> = bans.with(|b| b.iter().filter(|b| b.active).cloned().collect());
                 (!active.is_empty()).then(|| view! {
-                    <div class="space-y-1 rounded-md border border-amber-500/40 bg-amber-500/10 p-2">
-                        <p class="text-xs font-medium text-amber-700 dark:text-amber-400">"Aktive Sperren"</p>
+                    <div class="space-y-1 rounded-md border border-warning/40 bg-warning/10 p-2">
+                        <p class="text-xs font-medium text-warning">"Aktive Sperren"</p>
                         {active.into_iter().map(|b| {
                             let (account_id, ban_id, login) = (b.account_id, b.id, b.login.clone());
                             view! {
@@ -334,7 +334,7 @@ pub fn AccountSection() -> impl IntoView {
                                 }}
                             </span>
                             <div class="flex gap-1">
-                                <Button
+                                <Button title="Vorherige Seite"
                                     variant=ButtonVariant::Ghost
                                     size=ButtonSize::IconSm
                                     disabled=Signal::derive(move || page.get() == 0)
@@ -342,7 +342,7 @@ pub fn AccountSection() -> impl IntoView {
                                 >
                                     <Icon name="ChevronLeft" class="size-3.5"/>
                                 </Button>
-                                <Button
+                                <Button title="Nächste Seite"
                                     variant=ButtonVariant::Ghost
                                     size=ButtonSize::IconSm
                                     disabled=Signal::derive(move || page.get() + 1 >= total_pages(total.get()))

@@ -1,5 +1,5 @@
 use super::shared::SettingsCard;
-use crate::components::{toast, Button, ButtonSize, ButtonVariant, Icon};
+use crate::components::{toast, Button, ButtonSize, ButtonVariant, EmptyState, Icon};
 use crate::features::connection::fields::ConnectionTest;
 use crate::features::connection::{MysqlFields, NewProfileDialog, SshFields, TestResult, TestState};
 use crate::store::connection_profiles::{connection_profiles, ConnectionProfile};
@@ -65,7 +65,7 @@ pub fn ConnectionTab() -> impl IntoView {
     let profile_rows = move || {
         let profiles = store.profiles.get();
         if profiles.is_empty() {
-            return view! { <p class="px-5 py-4 text-sm text-muted-foreground">"Noch keine Profile angelegt."</p> }.into_any();
+            return view! { <EmptyState icon="Server" title="Noch keine Server-Profile" hint="Mit „Neues Profil“ legst du SSH- und MySQL-Zugang für deinen Server an."/> }.into_any();
         }
         profiles
             .into_iter()
@@ -84,14 +84,14 @@ pub fn ConnectionTab() -> impl IntoView {
                     <div class=move || {
                         format!(
                             "flex flex-wrap items-center gap-3 border-l-4 px-5 py-3 text-sm {}",
-                            if is_active() { "border-l-green-600 bg-green-600/5" } else { "border-l-transparent" }
+                            if is_active() { "border-l-green-600 bg-success/5" } else { "border-l-transparent" }
                         )
                     }>
                         <div class="min-w-0 flex-1">
                             <div class="flex items-center gap-2 text-base font-medium">
                                 {profile.name.clone()}
                                 <Show when=is_active>
-                                    <span class="flex items-center gap-1 rounded-full bg-green-600/15 px-2 py-0.5 text-[11px] font-medium text-green-600">
+                                    <span class="flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-[11px] font-medium text-success">
                                         <Icon name="CheckCircle2" class="size-3"/>
                                         "Aktiv"
                                     </span>

@@ -3,7 +3,7 @@
 
 pub mod logic;
 
-use crate::components::{Button, ButtonSize, ButtonVariant, Icon, PageHeader};
+use crate::components::{Button, ButtonSize, ButtonVariant, EmptyState, Icon, Loading, PageHeader};
 use crate::store::navigation::{nav, report_section_dirty, Section};
 use crate::tauri::{invoke, invoke0, invoke_unit};
 use crate::util::log_activity;
@@ -189,7 +189,7 @@ fn Modal(#[prop(into)] on_close: Callback<()>, children: Children) -> impl IntoV
     view! {
         <crate::components::Modal class="w-96 rounded-lg border border-border bg-card p-4">
             <div class="mb-2 flex justify-end">
-                <button on:click=move |_| on_close.run(()) class="text-muted-foreground hover:text-foreground">
+                <button title="Schließen" aria-label="Schließen" on:click=move |_| on_close.run(()) class="text-muted-foreground hover:text-foreground">
                     <Icon name="X" class="size-4"/>
                 </button>
             </div>
@@ -292,10 +292,10 @@ pub fn LocaleEditor() -> impl IntoView {
                                 class="w-full rounded-md border border-border bg-background py-1 pl-7 pr-2 text-sm"
                             />
                         </div>
-                        <Button variant=ButtonVariant::Outline size=ButtonSize::Icon on_click=move |_| s.creating.set(true)>
+                        <Button title="Neuen Namespace anlegen" variant=ButtonVariant::Outline size=ButtonSize::Icon on_click=move |_| s.creating.set(true)>
                             <Icon name="Plus" class="size-4"/>
                         </Button>
-                        <Button
+                        <Button title="Namespaces neu laden"
                             variant=ButtonVariant::Outline
                             size=ButtonSize::Icon
                             on_click=move |_| spawn_local(s.load_namespaces())
@@ -347,7 +347,7 @@ pub fn LocaleEditor() -> impl IntoView {
                             <code class="text-sm">"gameforge." {move || s.selected.get().unwrap_or_default()}</code>
                             <div class="flex items-center gap-2">
                                 {move || s.save_ok.get().map(|m| view! {
-                                    <span class="flex items-center gap-1 text-sm text-green-600">
+                                    <span class="flex items-center gap-1 text-sm text-success">
                                         <Icon name="CheckCircle2" class="size-4"/>
                                         " "
                                         {m}
@@ -365,7 +365,7 @@ pub fn LocaleEditor() -> impl IntoView {
                         {move || s.save_error.get().map(|e| view! { <p class="text-sm text-destructive">{e}</p> })}
                         {move || s.entries_error.get().map(|e| view! { <p class="text-sm text-destructive">{e}</p> })}
                         <Show when=move || s.entries_loading.get()>
-                            <p class="text-sm text-muted-foreground">"Lade…"</p>
+                            <Loading/>
                         </Show>
 
                         <Show when=move || entry_count.get().is_some()>
@@ -385,7 +385,7 @@ pub fn LocaleEditor() -> impl IntoView {
                                                         "."
                                                         {move || entry.with(|e| e.as_ref().map(|e| e.key.clone()).unwrap_or_default())}
                                                     </code>
-                                                    <Button variant=ButtonVariant::Ghost size=ButtonSize::IconSm on_click=move |_| s.remove_entry(index)>
+                                                    <Button title="Eintrag entfernen" variant=ButtonVariant::Ghost size=ButtonSize::IconSm on_click=move |_| s.remove_entry(index)>
                                                         <Icon name="Trash2" class="size-3.5"/>
                                                     </Button>
                                                 </div>
@@ -400,7 +400,7 @@ pub fn LocaleEditor() -> impl IntoView {
                                     }
                                 </For>
                                 <Show when=move || entry_count.get() == Some(0)>
-                                    <p class="p-2 text-sm text-muted-foreground">"Noch keine Einträge."</p>
+                                    <EmptyState icon="Languages" title="Noch keine Einträge" hint="Mit „Key hinzufügen“ den ersten Text anlegen."/>
                                 </Show>
 
                                 <div class="flex gap-2 rounded-md border border-dashed border-border p-2">

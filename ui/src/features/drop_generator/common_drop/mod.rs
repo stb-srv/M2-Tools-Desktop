@@ -464,7 +464,7 @@ pub fn CommonDropEditor() -> impl IntoView {
                                         <Icon name="XCircle" class="size-3.5 shrink-0 text-destructive"/>
                                     </Show>
                                     <Show when=move || !line_has_error(li) && line_has_warning(li)>
-                                        <Icon name="AlertTriangle" class="size-3.5 shrink-0 text-amber-500"/>
+                                        <Icon name="AlertTriangle" class="size-3.5 shrink-0 text-warning"/>
                                     </Show>
                                 </div>
                                 <div class="truncate text-xs text-muted-foreground">{subtitle}</div>
@@ -620,7 +620,7 @@ pub fn CommonDropEditor() -> impl IntoView {
                 </div>
 
                 {move || rank_issues().into_iter().map(|i| { let err = i.is_error(); view! {
-                    <p class=if err { "text-xs text-destructive" } else { "text-xs text-amber-600 dark:text-amber-400" }>
+                    <p class=if err { "text-xs text-destructive" } else { "text-xs text-warning" }>
                         {i.message}
                     </p>
                 }}).collect_view()}
@@ -718,7 +718,7 @@ pub fn CommonDropEditor() -> impl IntoView {
                     (!list.is_empty()).then(|| view! {
                         <div class="space-y-1 rounded-lg border border-border p-3">
                             {list.into_iter().map(|i| { let err = i.is_error(); view! {
-                                <p class=if err { "flex items-start gap-2 text-sm text-destructive" } else { "flex items-start gap-2 text-sm text-amber-600 dark:text-amber-400" }>
+                                <p class=if err { "flex items-start gap-2 text-sm text-destructive" } else { "flex items-start gap-2 text-sm text-warning" }>
                                     <Icon name=if err { "XCircle" } else { "AlertTriangle" } class="mt-0.5 size-4 shrink-0"/>
                                     <span>{i.message}</span>
                                 </p>
@@ -796,7 +796,7 @@ pub fn CommonDropEditor() -> impl IntoView {
                 </p>
             </div>
 
-            <div class="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400">
+            <div class="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm text-warning">
                 <Icon name="AlertTriangle" class="mt-0.5 size-4 shrink-0"/>
                 <span>"Kein Live-Neuladen: Änderungen wirken erst nach einem Server-Neustart. Ein unbekanntes Item in dieser Datei verhindert den Server-Start - der Editor prüft deshalb jede VNUM gegen item_proto."</span>
             </div>
@@ -826,13 +826,13 @@ pub fn CommonDropEditor() -> impl IntoView {
                             </span>
                         </Show>
                         <Show when=move || warning_count.get() != 0>
-                            <span class="flex items-center gap-1 text-amber-600 dark:text-amber-400">
+                            <span class="flex items-center gap-1 text-warning">
                                 <Icon name="AlertTriangle" class="size-4"/>
                                 {move || format!("{} Hinweis(e)", warning_count.get())}
                             </span>
                         </Show>
                         <Show when=move || error_count.get() == 0 && warning_count.get() == 0>
-                            <span class="flex items-center gap-1 text-green-600">
+                            <span class="flex items-center gap-1 text-success">
                                 <Icon name="CheckCircle2" class="size-4"/>
                                 "Keine Probleme"
                             </span>
@@ -849,7 +849,7 @@ pub fn CommonDropEditor() -> impl IntoView {
             {move || save_error.get().map(|e| view! { <p class="whitespace-pre-line text-sm text-destructive">{e}</p> })}
             <Show when=move || save_ok.get()>
                 <div class="flex flex-wrap items-center gap-3">
-                    <p class="flex items-center gap-1 text-sm text-green-600">
+                    <p class="flex items-center gap-1 text-sm text-success">
                         <Icon name="CheckCircle2" class="size-4"/>
                         "Gespeichert (Backup angelegt). Server neu starten, damit die Änderungen wirken."
                     </p>
@@ -857,7 +857,7 @@ pub fn CommonDropEditor() -> impl IntoView {
                 </div>
             </Show>
             {move || db_error.get().map(|e| view! {
-                <p class="flex items-start gap-2 text-sm text-amber-600 dark:text-amber-400">
+                <p class="flex items-start gap-2 text-sm text-warning">
                     <Icon name="Database" class="mt-0.5 size-4 shrink-0"/>
                     <span>"Items konnten nicht gegen item_proto geprüft werden: " {e}</span>
                 </p>
@@ -970,7 +970,7 @@ pub fn CommonDropEditor() -> impl IntoView {
             <Show when=move || confirm_save.get()>
                 <crate::components::Modal class="max-h-[85vh] w-[40rem] space-y-3 overflow-y-auto rounded-lg border border-border bg-card p-4" overlay_class="z-50">
                     <p class="flex items-start gap-2 text-sm">
-                        <Icon name="AlertTriangle" class="mt-0.5 size-4 shrink-0 text-amber-500"/>
+                        <Icon name="AlertTriangle" class="mt-0.5 size-4 shrink-0 text-warning"/>
                         <span>
                             "common_drop_item.txt wird auf dem Server überschrieben (vorher wird ein Backup angelegt). Die Änderungen wirken erst nach einem Server-Neustart."
                         </span>
@@ -979,12 +979,12 @@ pub fn CommonDropEditor() -> impl IntoView {
                         <ChangePreview kind="common_drop" data=serde_json::to_value(&f).unwrap_or_default()/>
                     })}
                     <Show when=move || warning_count.get() != 0>
-                        <p class="text-xs text-amber-600 dark:text-amber-400">
+                        <p class="text-xs text-warning">
                             {move || format!("Es gibt noch {} Hinweis(e) - sie blockieren das Speichern nicht.", warning_count.get())}
                         </p>
                     </Show>
                     <Show when=move || db_error.get().is_some()>
-                        <p class="text-xs text-amber-600 dark:text-amber-400">
+                        <p class="text-xs text-warning">
                             "Achtung: die Items wurden nicht gegen item_proto geprüft (keine Datenbank-Verbindung)."
                         </p>
                     </Show>
