@@ -1,6 +1,6 @@
 //! Mob-Proto-Editor (Port von `src/features/mob-proto-editor/MobProtoEditor.tsx`).
 
-use crate::components::{Button, ButtonSize, ButtonVariant, Icon, PageHeader};
+use crate::components::{Button, ButtonSize, ButtonVariant, Icon, Loading, PageHeader};
 use crate::features::shared::mob_drops_modal::rank_label;
 use crate::features::shared::{EntityBrowser, EntityKind, EntityRow, GenericRowEditor, MobBrief, MobDropsModal};
 use crate::store::navigation::{use_pending_selection, ModuleId, Section};
@@ -37,8 +37,8 @@ fn MobInfoBar(vnum: u32) -> impl IntoView {
     view! {
         <div class="flex flex-wrap items-center gap-3 rounded-lg border border-border p-3 text-sm">
             {move || match brief.get() {
-                None => view! { <span class="text-muted-foreground">"Lade Mob…"</span> }.into_any(),
-                Some(Err(e)) => view! { <span class="text-xs text-amber-600 dark:text-amber-400">"Rang nicht lesbar: " {e}</span> }.into_any(),
+                None => view! { <Loading text="Lade Mob…"/> }.into_any(),
+                Some(Err(e)) => view! { <span class="text-xs text-warning">"Rang nicht lesbar: " {e}</span> }.into_any(),
                 Some(Ok(None)) => view! { <span class="text-muted-foreground">{format!("Mob #{vnum} nicht gefunden.")}</span> }.into_any(),
                 Some(Ok(Some(m))) => {
                     let rank = m.rank.clone();

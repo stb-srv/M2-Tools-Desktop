@@ -2,7 +2,7 @@
 //! unabhängig von einer echten item_proto-Zeile. Siehe
 //! src-tauri/src/item_presets.rs.
 
-use crate::components::{Button, ButtonSize, ButtonVariant, Icon};
+use crate::components::{Button, ButtonSize, ButtonVariant, Icon, Loading};
 use crate::features::item_editor::types::ItemProtoInput;
 use crate::tauri::{invoke0, invoke_unit};
 use leptos::prelude::*;
@@ -97,7 +97,7 @@ pub fn ItemPresetsSection(
 
             {move || {
                 if loading.get() {
-                    view! { <p class="text-xs text-muted-foreground">"Lade…"</p> }.into_any()
+                    view! { <Loading/> }.into_any()
                 } else if presets.with(|p| p.is_empty()) {
                     view! { <p class="text-xs text-muted-foreground">"Noch keine Vorlagen gespeichert."</p> }.into_any()
                 } else {

@@ -2,7 +2,7 @@
 //! (Port von `src/features/icon-browser/IconBrowser.tsx`). `IconBrowserModal`
 //! ist die Auswahl-Variante für den Icon-Schritt im Item Editor.
 
-use crate::components::{Button, ButtonSize, ButtonVariant, Icon, PageHeader};
+use crate::components::{Button, ButtonSize, ButtonVariant, Icon, Loading, PageHeader};
 use crate::store::navigation::Section;
 use crate::tauri::{invoke, invoke0};
 use crate::util::format::de_int;
@@ -95,7 +95,7 @@ fn IconGrid(#[prop(optional, into)] on_pick: Option<Callback<String>>) -> impl I
             return view! { <p class="text-sm text-destructive">{e}</p> }.into_any();
         }
         if files.with(|f| f.is_none()) {
-            return view! { <p class="text-sm text-muted-foreground">"Lade Icons…"</p> }.into_any();
+            return view! { <Loading text="Lade Icons…"/> }.into_any();
         }
         view! {
             <div class="flex h-full flex-col gap-2">
@@ -149,7 +149,7 @@ fn IconGrid(#[prop(optional, into)] on_pick: Option<Callback<String>>) -> impl I
 
                 {move || (pages.get() > 1).then(|| view! {
                     <div class="flex items-center justify-center gap-2 text-sm">
-                        <Button
+                        <Button title="Vorherige Seite"
                             variant=ButtonVariant::Outline
                             size=ButtonSize::IconSm
                             on_click=move |_| page.update(|p| *p = p.saturating_sub(1))
@@ -160,7 +160,7 @@ fn IconGrid(#[prop(optional, into)] on_pick: Option<Callback<String>>) -> impl I
                         <span class="text-xs text-muted-foreground">
                             {move || format!("Seite {} / {}", clamped_page.get() + 1, pages.get())}
                         </span>
-                        <Button
+                        <Button title="Nächste Seite"
                             variant=ButtonVariant::Outline
                             size=ButtonSize::IconSm
                             on_click=move |_| page.update(|p| *p = (*p + 1).min(pages.get_untracked() - 1))

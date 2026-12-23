@@ -36,7 +36,7 @@ pub async fn save_setting_with_feedback(key: &str, value: &str, label: &str) -> 
 #[component]
 pub fn ConnStatusIcon(#[prop(into)] state: Signal<TestState>) -> impl IntoView {
     move || match state.get() {
-        TestState::Ok => view! { <Icon name="CheckCircle2" class="size-4 text-green-600"/> }.into_any(),
+        TestState::Ok => view! { <Icon name="CheckCircle2" class="size-4 text-success"/> }.into_any(),
         TestState::Error => view! { <Icon name="XCircle" class="size-4 text-destructive"/> }.into_any(),
         _ => ().into_any(),
     }

@@ -2,7 +2,7 @@
 
 pub mod broadcast_quest;
 
-use crate::components::{Button, ButtonSize, ButtonVariant, Icon, PageHeader};
+use crate::components::{Button, ButtonSize, ButtonVariant, EmptyState, Icon, PageHeader};
 use crate::store::navigation::{report_section_dirty, ModuleId, Section};
 use crate::tauri::{invoke, invoke0, invoke_unit, listen, Unlisten};
 use crate::util::confirm::confirm_discard_if;
@@ -289,7 +289,7 @@ pub fn BroadcastSystem() -> impl IntoView {
                 </Button>
             </div>
 
-            <div class="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400">
+            <div class="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm text-warning">
                 <Icon name="Info" class="mt-0.5 size-4 shrink-0"/>
                 <span>
                     "Jede Nachricht bekommt ihr eigenes Intervall und wird per " <code>"notice_all()"</code>
@@ -344,7 +344,7 @@ pub fn BroadcastSystem() -> impl IntoView {
                     {move || format!("Nachrichten ({} von {} aktiv)", active_count(), total_count())}
                 </h2>
                 <Show when=move || total_count() == 0>
-                    <p class="text-sm text-muted-foreground">"Noch keine Nachrichten angelegt."</p>
+                    <EmptyState icon="Megaphone" title="Noch keine Nachrichten" hint="Lege oben unter „Neue Nachricht“ die erste an."/>
                 </Show>
                 {move || messages.get().unwrap_or_default().into_iter().map(|m| {
                     let (m_toggle, m_edit, id) = (m.clone(), m.clone(), m.id);
@@ -356,7 +356,7 @@ pub fn BroadcastSystem() -> impl IntoView {
                                 on:click=move |_| toggle_enabled(m_toggle.clone())
                                 disabled=move || busy_id.get() == Some(id)
                                 class=if m.enabled {
-                                    "mt-0.5 size-4 shrink-0 rounded-full border border-green-600 bg-green-600"
+                                    "mt-0.5 size-4 shrink-0 rounded-full border border-success bg-success"
                                 } else {
                                     "mt-0.5 size-4 shrink-0 rounded-full border border-border bg-transparent"
                                 }
@@ -367,10 +367,10 @@ pub fn BroadcastSystem() -> impl IntoView {
                                 </p>
                                 <p class="text-xs text-muted-foreground">{format!("Alle {} Minuten", m.interval_minutes)}</p>
                             </div>
-                            <Button size=ButtonSize::IconSm variant=ButtonVariant::Ghost on_click=move |_| start_edit(&m_edit)>
+                            <Button title="Nachricht bearbeiten" size=ButtonSize::IconSm variant=ButtonVariant::Ghost on_click=move |_| start_edit(&m_edit)>
                                 <Icon name="Pencil" class="size-3.5"/>
                             </Button>
-                            <Button
+                            <Button title="Nachricht löschen"
                                 size=ButtonSize::IconSm
                                 variant=ButtonVariant::Ghost
                                 disabled=Signal::derive(move || busy_id.get() == Some(id))
@@ -420,7 +420,7 @@ pub fn BroadcastSystem() -> impl IntoView {
                             >
                                 <Icon name="Eraser" class="size-3.5"/>
                             </Button>
-                            <button on:click=move |_| deploy_open.set(false) class="text-muted-foreground hover:text-foreground">
+                            <button title="Schließen" aria-label="Schließen" on:click=move |_| deploy_open.set(false) class="text-muted-foreground hover:text-foreground">
                                 <Icon name="X" class="size-4"/>
                             </button>
                         </div>

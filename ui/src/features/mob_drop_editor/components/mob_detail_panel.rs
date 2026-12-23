@@ -1,7 +1,7 @@
 use super::super::types::{MobDropGroup, MobDropItem};
 use super::super::{with_group, IconMap};
 use super::shared::{clamp_percent, fmt_num, js_number_or, num_sig, Field, NumInput, MAX_PERCENT_ATTR};
-use crate::components::{Button, ButtonSize, ButtonVariant, Icon};
+use crate::components::{Button, ButtonSize, ButtonVariant, EmptyState, Icon};
 use crate::features::shared::drop_chance::format_real_drop_chance;
 use crate::features::shared::MobDropsModal;
 use leptos::prelude::*;
@@ -149,7 +149,7 @@ pub fn MobDetailPanel(
                                 <span class="text-xs text-muted-foreground" title="Reale Drop-Chance auf diesem Server (siehe i-Info oben)">
                                     {move || format!("≈{}", format_real_drop_chance(item_field(ii, |i| i.percent)))}
                                 </span>
-                                <Button
+                                <Button title="Item entfernen"
                                     variant=ButtonVariant::Ghost
                                     size=ButtonSize::IconSm
                                     class="ml-auto"
@@ -162,7 +162,7 @@ pub fn MobDetailPanel(
                     }
                 </For>
                 <Show when=move || item_count() == 0>
-                    <p class="text-sm text-muted-foreground">"Noch keine Drops."</p>
+                    <EmptyState icon="Package" title="Noch keine Drops" hint="Mit „Item hinzufügen“ den ersten Drop eintragen."/>
                 </Show>
             </div>
         </div>

@@ -1,5 +1,5 @@
 use super::super::shared::{js_error, num_arg, ColumnInfo, TableRows, MODULE};
-use crate::components::{Button, ButtonSize, ButtonVariant, Icon};
+use crate::components::{Button, ButtonSize, ButtonVariant, Icon, Loading};
 use crate::tauri::{invoke, invoke_unit};
 use crate::util::log_activity;
 use leptos::prelude::*;
@@ -191,7 +191,7 @@ pub fn PlayerToolsDialog(
                 </div>
                 {move || gold_error.get().map(|e| view! { <p class="text-sm text-destructive">{e}</p> })}
                 {move || gold_new_value.get().map(|v| view! {
-                    <p class="flex items-center gap-1 text-sm text-green-600">
+                    <p class="flex items-center gap-1 text-sm text-success">
                         <Icon name="CheckCircle2" class="size-4"/>
                         " Neuer Yang-Betrag: "
                         {v}
@@ -205,7 +205,7 @@ pub fn PlayerToolsDialog(
                 </p>
                 {move || pos_load_error.get().map(|e| view! { <p class="text-sm text-destructive">{e}</p> })}
                 <Show when=move || position.with(|p| p.is_none()) && pos_load_error.with(|e| e.is_none())>
-                    <p class="text-sm text-muted-foreground">"Lade…"</p>
+                    <Loading/>
                 </Show>
                 <Show when=move || position.with(|p| p.is_some())>
                     <div class="grid grid-cols-3 gap-2">
@@ -234,7 +234,7 @@ pub fn PlayerToolsDialog(
                     </div>
                     {move || pos_save_error.get().map(|e| view! { <p class="text-sm text-destructive">{e}</p> })}
                     <Show when=move || pos_save_ok.get()>
-                        <p class="flex items-center gap-1 text-sm text-green-600">
+                        <p class="flex items-center gap-1 text-sm text-success">
                             <Icon name="CheckCircle2" class="size-4"/>
                             " Gespeichert."
                         </p>

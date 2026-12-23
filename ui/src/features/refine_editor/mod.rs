@@ -4,7 +4,7 @@
 
 pub mod logic;
 
-use crate::components::{Button, ButtonSize, ButtonVariant, Icon, PageHeader};
+use crate::components::{Button, ButtonSize, ButtonVariant, Icon, Loading, PageHeader};
 use crate::features::regen_editor::num_input::{js_number_string, NumInput};
 use crate::features::shared::{EntityBrowser, EntityKind, EntityRow};
 use crate::store::navigation::{nav, report_section_dirty, Section};
@@ -170,7 +170,7 @@ fn MaterialSourceHint(material: RefineMaterial, mob_drops: MobDrops) -> impl Int
                             " Mob-Drops"
                         </p>
                         <Show when=move || mob_drops.loading.get()>
-                            <p class="text-muted-foreground">"Lade mob_drop_item.txt…"</p>
+                            <Loading text="Lade mob_drop_item.txt…"/>
                         </Show>
                         <Show when=move || !mob_drops.loading.get() && drops.with(|d| d.is_empty())>
                             <p class="text-muted-foreground">"Kein Mob gefunden, der das droppt."</p>
@@ -188,7 +188,7 @@ fn MaterialSourceHint(material: RefineMaterial, mob_drops: MobDrops) -> impl Int
                             " Shops"
                         </p>
                         <Show when=move || shop_loading.get()>
-                            <p class="text-muted-foreground">"Lade…"</p>
+                            <Loading/>
                         </Show>
                         {move || (!shop_loading.get()).then(|| shop_error.get()).flatten().map(|e| view! {
                             <p class="text-destructive">"Fehler: " {e}</p>
@@ -387,7 +387,7 @@ fn RecipeEditor(node: RefineChainNode, #[prop(into)] on_cancel: Callback<()>, #[
 
     let used_warning = recipe.as_ref().filter(|_| used_by_others).map(|r| {
         view! {
-            <p class="flex items-start gap-2 rounded-md bg-amber-500/10 p-2 text-xs text-amber-700 dark:text-amber-400">
+            <p class="flex items-start gap-2 rounded-md bg-warning/10 p-2 text-xs text-warning">
                 <Icon name="AlertTriangle" class="mt-0.5 size-3.5 shrink-0"/>
                 {format!(
                     "Dieses Rezept (#{}) wird von {} Items verwendet. „Speichern\" ändert es für alle davon - „Als neues Rezept speichern\" trennt nur dieses Item ab.",
@@ -547,7 +547,7 @@ fn RecipeEditor(node: RefineChainNode, #[prop(into)] on_cancel: Callback<()>, #[
                     {move || if undoing.get() { " Setze zurück…" } else { " Letzte Änderung rückgängig machen" }}
                 </Button>
             </div>
-            {move || undo_result.get().filter(|m| !m.is_empty()).map(|m| view! { <p class="text-xs text-green-600">{m}</p> })}
+            {move || undo_result.get().filter(|m| !m.is_empty()).map(|m| view! { <p class="text-xs text-success">{m}</p> })}
 
             <details class="border-t border-border pt-2">
                 <summary class="cursor-pointer text-xs text-muted-foreground">"Stattdessen bestehendes Rezept per ID wiederverwenden…"</summary>
@@ -740,7 +740,7 @@ pub fn RefineEditor() -> impl IntoView {
                 " ist dabei eine reine Rezept-ID, die mit der Item-Vnum nichts zu tun hat - genau das macht diese Ansicht praktisch."
             </p>
 
-            <div class="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400">
+            <div class="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm text-warning">
                 <Icon name="Info" class="mt-0.5 size-4 shrink-0"/>
                 <span>
                     "Änderungen wirken erst nach einem Server-Neustart - der DB-Prozess lädt " <code>"refine_proto"</code>
@@ -764,7 +764,7 @@ pub fn RefineEditor() -> impl IntoView {
             </section>
 
             <Show when=move || loading.get()>
-                <p class="text-sm text-muted-foreground">"Lade Kette…"</p>
+                <Loading text="Lade Kette…"/>
             </Show>
             {move || error.get().map(|e| view! { <p class="text-sm text-destructive">{e}</p> })}
 

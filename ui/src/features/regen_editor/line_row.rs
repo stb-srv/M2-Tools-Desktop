@@ -41,7 +41,7 @@ pub fn RegenLineRow(
 
     let remove_button = move |extra: &'static str| {
         view! {
-            <Button variant=ButtonVariant::Ghost size=ButtonSize::IconSm class=extra on_click=move |_| on_remove.run(())>
+            <Button title="Zeile entfernen" variant=ButtonVariant::Ghost size=ButtonSize::IconSm class=extra on_click=move |_| on_remove.run(())>
                 <Icon name="Trash2" class="size-3.5"/>
             </Button>
         }

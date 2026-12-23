@@ -1,6 +1,6 @@
 //! Änderungsprotokoll: gemeinsame Zeitleiste aller Änderungen über die App.
 
-use crate::components::{Button, ButtonSize, ButtonVariant, Icon, PageHeader};
+use crate::components::{Button, ButtonSize, ButtonVariant, EmptyState, Icon, Loading, PageHeader};
 use crate::i18n::t;
 use crate::store::navigation::{nav, EmbeddedModule, Section};
 use crate::tauri::{invoke, invoke_unit};
@@ -171,10 +171,10 @@ pub fn ActivityLog() -> impl IntoView {
 
             <div class="flex-1 space-y-1 overflow-y-auto rounded-md border border-border p-1">
                 <Show when=move || loading.get() && entries.with(|e| e.is_empty())>
-                    <p class="p-2 text-sm text-muted-foreground">"Lade…"</p>
+                    <Loading class="p-2"/>
                 </Show>
                 <Show when=move || !loading.get() && entries.with(|e| e.is_empty()) && error.with(|e| e.is_none())>
-                    <p class="p-2 text-sm text-muted-foreground">"Keine Einträge."</p>
+                    <EmptyState icon="Activity" title="Keine Einträge" hint="Hier erscheint, was du in der App änderst, speicherst oder auf den Server spielst."/>
                 </Show>
                 <For each=move || entries.get() key=|e| e.id.clone() let:entry>
                     {
@@ -226,7 +226,7 @@ pub fn ActivityLog() -> impl IntoView {
                     </span>
                     <Show when=move || { total_pages() > 1 }>
                         <div class="flex gap-1">
-                            <Button
+                            <Button title="Vorherige Seite"
                                 variant=ButtonVariant::Outline
                                 size=ButtonSize::IconSm
                                 on_click=move |_| page.update(|p| *p = (*p - 1).max(0))
@@ -234,7 +234,7 @@ pub fn ActivityLog() -> impl IntoView {
                             >
                                 <Icon name="ChevronLeft" class="size-3.5"/>
                             </Button>
-                            <Button
+                            <Button title="Nächste Seite"
                                 variant=ButtonVariant::Outline
                                 size=ButtonSize::IconSm
                                 on_click=move |_| page.update(|p| *p = (*p + 1).min(total_pages() - 1))

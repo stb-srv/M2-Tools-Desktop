@@ -155,7 +155,7 @@ pub fn MobDropsModal(vnum: u32, #[prop(into)] on_close: Callback<()>) -> impl In
                             "Jeder Eintrag wird bei einem Kill einzeln gewürfelt. Die Chance gilt bei gleichem Level von Spieler und Mob. Common-Drops gelten nur für Spieler im angegebenen Level-Bereich."
                         </p>
                         {r.warnings.into_iter().map(|w| view! {
-                            <p class="flex items-start gap-1 text-xs text-amber-600 dark:text-amber-400">
+                            <p class="flex items-start gap-1 text-xs text-warning">
                                 <Icon name="AlertTriangle" class="mt-0.5 size-3.5 shrink-0"/>
                                 {w}
                             </p>

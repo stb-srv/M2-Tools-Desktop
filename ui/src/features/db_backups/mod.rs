@@ -3,7 +3,7 @@
 
 pub mod schedule;
 
-use crate::components::{toast, Button, ButtonSize, ButtonVariant, Icon, PageHeader, Skeleton};
+use crate::components::{toast, Button, ButtonSize, ButtonVariant, EmptyState, Icon, PageHeader, Skeleton};
 use crate::features::server_control::util::{js_number, js_number_string};
 use crate::store::connection_profiles::connection_profiles;
 use crate::store::navigation::EmbeddedModule;
@@ -352,7 +352,7 @@ pub fn DbBackups() -> impl IntoView {
                     }
                 </For>
                 <Show when=move || entries.with(|e| e.is_some()) && files().is_empty()>
-                    <p class="p-2 text-sm text-muted-foreground">"Noch keine Backups."</p>
+                    <EmptyState icon="DatabaseBackup" title="Noch keine Backups" hint="Mit „Backup jetzt erstellen“ oben legst du das erste an, oder du stellst ein automatisches Backup ein."/>
                 </Show>
                 <Show when=move || entries.with(|e| e.is_none()) && load_error.with(|e| e.is_none())>
                     <div class="space-y-1 p-1">

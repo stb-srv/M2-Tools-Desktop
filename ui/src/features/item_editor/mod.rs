@@ -618,7 +618,7 @@ pub fn ItemEditor() -> impl IntoView {
                             </p>
                         </Show>
                         <Show when=move || is_create() && vnum_taken.get() == Some(false)>
-                            <p class="flex items-center gap-1 text-xs text-green-600">
+                            <p class="flex items-center gap-1 text-xs text-success">
                                 <Icon name="CheckCircle2" class="size-3.5"/>
                                 " frei"
                             </p>
@@ -778,7 +778,7 @@ pub fn ItemEditor() -> impl IntoView {
                     </span>
                 </div>
                 <Show when=move || !is_create() && !has_new_icon.get()>
-                    <p class="text-xs text-green-600">
+                    <p class="text-xs text-success">
                         {move || if icon_preview.with(|p| p.is_some()) {
                             "Vorhandenes Icon wird beibehalten - nichts wird beim Speichern neu geschrieben oder gepackt."
                         } else {
@@ -873,7 +873,7 @@ pub fn ItemEditor() -> impl IntoView {
                 })}
 
                 <Show when=move || done.get()>
-                    <p class="flex items-center gap-1 text-sm text-green-600">
+                    <p class="flex items-center gap-1 text-sm text-success">
                         <Icon name="CheckCircle2" class="size-4"/>
                         " "
                         {move || {

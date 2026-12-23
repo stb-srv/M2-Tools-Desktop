@@ -354,7 +354,7 @@ pub fn GmManager() -> impl IntoView {
                 " die GM-Rechte lädt (" <code>"ClientManager.cpp::__GetAdminInfo"</code>
                 "). Ein GM-Eintrag ist an einen konkreten Charakternamen gebunden, nicht nur an den Account."
             </p>
-            <p class="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400">
+            <p class="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm text-warning">
                 <Icon name="Info" class="mt-0.5 size-4 shrink-0"/>
                 <span>
                     "Wirkt nach dem Ingame-Befehl " <code>"/reload a"</code>

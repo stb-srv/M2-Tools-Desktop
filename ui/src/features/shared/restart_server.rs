@@ -48,7 +48,7 @@ pub fn RestartServerButton() -> impl IntoView {
                     </span>
                 }.into_any(),
                 State::Done => view! {
-                    <span class="flex items-center gap-1 text-sm text-green-600">
+                    <span class="flex items-center gap-1 text-sm text-success">
                         <Icon name="CheckCircle2" class="size-3.5"/>
                         "Server neu gestartet."
                     </span>

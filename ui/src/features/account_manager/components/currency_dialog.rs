@@ -79,7 +79,7 @@ pub fn CurrencyDialog(account: AccountSummary, columns: Vec<ColumnInfo>, #[prop(
             </label>
             {move || error.get().map(|e| view! { <p class="text-sm text-destructive">{e}</p> })}
             {move || new_value.get().map(|v| view! {
-                <p class="flex items-center gap-1 text-sm text-green-600">
+                <p class="flex items-center gap-1 text-sm text-success">
                     <Icon name="CheckCircle2" class="size-4"/>
                     " Neuer Wert: "
                     {v}

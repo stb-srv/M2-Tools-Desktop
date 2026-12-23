@@ -153,7 +153,7 @@ pub fn WeatherControl() -> impl IntoView {
                 </Button>
             </div>
 
-            <div class="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400">
+            <div class="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm text-warning">
                 <Icon name="Info" class="mt-0.5 size-4 shrink-0"/>
                 <span>
                     "Regen gibt es auf diesem Server-Code nicht (kein Feature im Quellcode, weder Client noch Server) - nur Tag/Nacht und Schnee sind über echte Server-Flags steuerbar. Die Änderung greift server-weit sofort für alle Online-Spieler, sobald nach „Deploy & Neuladen\" irgendein Spieler das nächste Mal einloggt (kein Server-Neustart nötig). Für sofortige Wirkung ohne auf einen Login zu warten, kannst du stattdessen die GM-Befehle unten direkt im Spiel eingeben."
@@ -165,7 +165,7 @@ pub fn WeatherControl() -> impl IntoView {
             {move || state.get().map(|s| {
                 let dot = |on: bool| {
                     if on {
-                        "size-4 shrink-0 rounded-full border border-green-600 bg-green-600"
+                        "size-4 shrink-0 rounded-full border border-success bg-success"
                     } else {
                         "size-4 shrink-0 rounded-full border border-border bg-transparent"
                     }
@@ -258,7 +258,7 @@ pub fn WeatherControl() -> impl IntoView {
                             >
                                 <Icon name="Eraser" class="size-3.5"/>
                             </Button>
-                            <button on:click=move |_| deploy_open.set(false) class="text-muted-foreground hover:text-foreground">
+                            <button title="Schließen" aria-label="Schließen" on:click=move |_| deploy_open.set(false) class="text-muted-foreground hover:text-foreground">
                                 <Icon name="X" class="size-4"/>
                             </button>
                         </div>

@@ -104,7 +104,7 @@ pub fn QuickRemoveItem() -> impl IntoView {
                 </div>
             </Show>
             {move || last_removed.get().map(|v| view! {
-                <p class="flex items-center gap-1 text-sm text-green-600">
+                <p class="flex items-center gap-1 text-sm text-success">
                     <Icon name="CheckCircle2" class="size-4"/>
                     " vnum " {v} " vollständig entfernt."
                 </p>

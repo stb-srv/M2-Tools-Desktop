@@ -550,7 +550,7 @@ pub fn ShopEditor() -> impl IntoView {
             .into_iter()
             .map(|(row, col)| {
                 view! {
-                    <button
+                    <button title="Item in dieses Feld legen" aria-label="Item in dieses Feld legen"
                         on:click=move |_| cell.set(Some(CellSelection::Empty))
                         style=format!("grid-column: {col}; grid-row: {row}")
                         class="flex size-12 items-center justify-center rounded-md border border-dashed border-border text-muted-foreground hover:bg-muted/40"
@@ -737,11 +737,11 @@ pub fn ShopEditor() -> impl IntoView {
                                 </p>
                             </div>
                             <div class="flex items-center gap-2">
-                                <Button variant=ButtonVariant::Outline size=ButtonSize::IconSm on_click=move |_| change_count(minus.clone(), -1)>
+                                <Button title="Anzahl verringern" variant=ButtonVariant::Outline size=ButtonSize::IconSm on_click=move |_| change_count(minus.clone(), -1)>
                                     <Icon name="Minus" class="size-3.5"/>
                                 </Button>
                                 <span class="w-10 text-center">{item.count}</span>
-                                <Button variant=ButtonVariant::Outline size=ButtonSize::IconSm on_click=move |_| change_count(plus.clone(), 1)>
+                                <Button title="Anzahl erhöhen" variant=ButtonVariant::Outline size=ButtonSize::IconSm on_click=move |_| change_count(plus.clone(), 1)>
                                     <Icon name="Plus" class="size-3.5"/>
                                 </Button>
                             </div>
@@ -880,7 +880,7 @@ pub fn ShopEditor() -> impl IntoView {
                                 class="w-full rounded-md border border-border bg-background py-1 pl-7 pr-2 text-sm"
                             />
                         </div>
-                        <Button variant=ButtonVariant::Outline size=ButtonSize::Icon on_click=move |_| creating.set(true)>
+                        <Button title="Neuen Shop anlegen" variant=ButtonVariant::Outline size=ButtonSize::Icon on_click=move |_| creating.set(true)>
                             <Icon name="Plus" class="size-4"/>
                         </Button>
                         <Button
@@ -936,7 +936,7 @@ fn Stepper(label: &'static str, value: RwSignal<i64>, on_change: Callback<i64>, 
     view! {
         <div class="flex items-center gap-1">
             <span class="text-muted-foreground">{label} ":"</span>
-            <Button
+            <Button title="Verringern"
                 variant=ButtonVariant::Outline
                 size=ButtonSize::IconSm
                 on_click=move |_| on_change.run((value.get_untracked() - step).max(min))
@@ -944,7 +944,7 @@ fn Stepper(label: &'static str, value: RwSignal<i64>, on_change: Callback<i64>, 
                 <Icon name="Minus" class="size-3"/>
             </Button>
             <span class="w-8 text-center">{move || value.get()}</span>
-            <Button
+            <Button title="Erhöhen"
                 variant=ButtonVariant::Outline
                 size=ButtonSize::IconSm
                 on_click=move |_| on_change.run((value.get_untracked() + step).min(max))
@@ -960,7 +960,7 @@ fn Modal(on_close: Callback<()>, children: Children) -> impl IntoView {
     view! {
         <crate::components::Modal class="w-96 rounded-lg border border-border bg-card p-4">
             <div class="mb-2 flex justify-end">
-                <button on:click=move |_| on_close.run(()) class="text-muted-foreground hover:text-foreground">
+                <button title="Schließen" aria-label="Schließen" on:click=move |_| on_close.run(()) class="text-muted-foreground hover:text-foreground">
                     <Icon name="X" class="size-4"/>
                 </button>
             </div>

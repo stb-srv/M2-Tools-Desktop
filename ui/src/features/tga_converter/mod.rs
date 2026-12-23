@@ -3,7 +3,7 @@
 
 mod paths;
 
-use crate::components::{Button, ButtonSize, ButtonVariant, Icon, PageHeader};
+use crate::components::{Button, ButtonSize, ButtonVariant, EmptyState, Icon, PageHeader};
 use crate::store::navigation::Section;
 use crate::tauri::{dialog_open, dialog_open_one, invoke, invoke_unit, DialogFilter, OpenDialogOptions};
 use leptos::prelude::*;
@@ -166,7 +166,7 @@ pub fn TgaConverter() -> impl IntoView {
                 </div>
                 <div class="flex shrink-0 items-center gap-2">
                     {move || match status() {
-                        Some(RowStatus::Done) => view! { <Icon name="CheckCircle2" class="size-5 text-green-600"/> }.into_any(),
+                        Some(RowStatus::Done) => view! { <Icon name="CheckCircle2" class="size-5 text-success"/> }.into_any(),
                         Some(RowStatus::Converting) => view! {
                             <span class="size-4 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent"></span>
                         }.into_any(),
@@ -177,7 +177,7 @@ pub fn TgaConverter() -> impl IntoView {
                         }.into_any(),
                         _ => ().into_any(),
                     }}
-                    <Button
+                    <Button title="Aus der Liste entfernen"
                         variant=ButtonVariant::Ghost
                         size=ButtonSize::IconSm
                         on_click=move |_| rows.update(|rs| {
@@ -236,7 +236,7 @@ pub fn TgaConverter() -> impl IntoView {
                     children=row_view
                 />
                 {move || rows.with(|r| r.is_empty()).then(|| view! {
-                    <p class="text-sm text-muted-foreground">"Noch keine Dateien ausgewählt."</p>
+                    <EmptyState icon="ImagePlus" title="Noch keine Dateien ausgewählt" hint="Mit „Bilder auswählen…“ Dateien zum Umwandeln hinzufügen."/>
                 })}
             </div>
         </div>

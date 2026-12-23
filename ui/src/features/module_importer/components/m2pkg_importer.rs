@@ -485,7 +485,7 @@ pub fn M2PkgImporter(#[prop(into)] on_imported: Callback<()>) -> impl IntoView {
                             {i.proto_source.clone().map(|p| view! { <p class="text-xs text-muted-foreground">"Quelle der Werte: " {p}</p> })}
                         </div>
                         {(!i.has_sql).then(|| view! {
-                            <p class="text-sm text-amber-600">"Das Paket enthält kein Server-SQL. Es kann nur der Client eingespielt werden."</p>
+                            <p class="text-sm text-warning">"Das Paket enthält kein Server-SQL. Es kann nur der Client eingespielt werden."</p>
                         })}
                         {(!head_warnings.is_empty()).then(|| view! {
                             <ul class="space-y-0.5 text-xs text-muted-foreground">
@@ -538,9 +538,9 @@ pub fn M2PkgImporter(#[prop(into)] on_imported: Callback<()>) -> impl IntoView {
                                                     if f.used_by > 1 { format!(" ·geteilt mit {}", f.used_by - 1) } else { String::new() }
                                                 )).collect::<Vec<_>>().join(", ")}
                                             </p>
-                                            {missing_name.then(|| view! { <p class="text-xs text-amber-600">"Kein Name im Paket."</p> })}
-                                            {(!it.has_proto).then(|| view! { <p class="text-xs text-amber-600">"Keine item_proto-Zeile im Paket: nur Client-Einträge."</p> })}
-                                            {it.warnings.iter().map(|w| view! { <p class="text-xs text-amber-600">"⚠ " {w.message.clone()}</p> }).collect_view()}
+                                            {missing_name.then(|| view! { <p class="text-xs text-warning">"Kein Name im Paket."</p> })}
+                                            {(!it.has_proto).then(|| view! { <p class="text-xs text-warning">"Keine item_proto-Zeile im Paket: nur Client-Einträge."</p> })}
+                                            {it.warnings.iter().map(|w| view! { <p class="text-xs text-warning">"⚠ " {w.message.clone()}</p> }).collect_view()}
                                         </div>
                                     </label>
                                 }
@@ -603,7 +603,7 @@ pub fn M2PkgImporter(#[prop(into)] on_imported: Callback<()>) -> impl IntoView {
                             (!f.is_empty()).then(|| {
                                 let assumptions = inspect.with(|i| i.as_ref().map(|i| i.assumptions.clone()).unwrap_or_default());
                                 view! {
-                                    <div class="space-y-2 rounded-md border border-amber-500/50 bg-amber-500/10 p-3 text-sm">
+                                    <div class="space-y-2 rounded-md border border-warning/50 bg-warning/10 p-3 text-sm">
                                         <p class="font-medium">"Angenommene AntiFlags bitte bestätigen"</p>
                                         <p class="text-xs">
                                             "Diese Zuordnungen sind aus den Daten nicht belegt, sondern folgen dem Standard-Layout von Metin2. "
@@ -711,7 +711,7 @@ pub fn M2PkgImporter(#[prop(into)] on_imported: Callback<()>) -> impl IntoView {
                                 </select>
                             </label>
                             {move || (!write_db.get() && !write_files.get()).then(|| view! {
-                                <p class="text-xs text-amber-600">"Bitte mindestens eine Server-Möglichkeit wählen."</p>
+                                <p class="text-xs text-warning">"Bitte mindestens eine Server-Möglichkeit wählen."</p>
                             })}
                         </div>
 
@@ -757,7 +757,7 @@ pub fn M2PkgImporter(#[prop(into)] on_imported: Callback<()>) -> impl IntoView {
                                 </li>
                             })}
                         </ul>
-                        {r.notes.iter().map(|n| view! { <p class="text-xs text-amber-600">"⚠ " {n.clone()}</p> }).collect_view()}
+                        {r.notes.iter().map(|n| view! { <p class="text-xs text-warning">"⚠ " {n.clone()}</p> }).collect_view()}
                         {(!r.files_kept.is_empty()).then(|| view! {
                             <p class="text-xs text-muted-foreground">"Behalten (schon vorhanden): " {r.files_kept.join(", ")}</p>
                         })}
@@ -848,9 +848,9 @@ pub fn M2PkgImporter(#[prop(into)] on_imported: Callback<()>) -> impl IntoView {
                             {(write_db.get() && p.existing_in_db.is_none()).then(|| view! {
                                 <p class="text-sm text-destructive">"Keine MySQL-Verbindung. Bitte verbinden oder die MySQL-Option abwählen."</p>
                             })}
-                            {p.notes.iter().map(|n| view! { <p class="text-xs text-amber-600">"⚠ " {n.clone()}</p> }).collect_view()}
+                            {p.notes.iter().map(|n| view! { <p class="text-xs text-warning">"⚠ " {n.clone()}</p> }).collect_view()}
                             {conflicts.then(|| view! {
-                                <div class="space-y-1 rounded-md border border-amber-500/50 bg-amber-500/10 p-2 text-xs">
+                                <div class="space-y-1 rounded-md border border-warning/50 bg-warning/10 p-2 text-xs">
                                     <p class="font-medium">"Schon vorhanden:"</p>
                                     {(!db_list.is_empty()).then(|| view! { <p>"In der Datenbank: " {db_list.len()} " Vnum (" {join_vnums(&db_list)} ")"</p> })}
                                     {(!p.existing_in_client_list.is_empty()).then(|| view! {

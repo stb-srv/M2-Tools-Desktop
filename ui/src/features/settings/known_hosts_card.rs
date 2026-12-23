@@ -2,7 +2,7 @@
 //! anzeigen und einen Schlüssel „vergessen“, z.B. nach einer Server-Neuinstallation.
 
 use super::shared::SettingsCard;
-use crate::components::{toast, Button, ButtonSize, ButtonVariant, Icon};
+use crate::components::{toast, Button, ButtonSize, ButtonVariant, EmptyState, Icon};
 use crate::tauri::{invoke, invoke0, listen};
 use leptos::prelude::*;
 use leptos::task::spawn_local;
@@ -60,7 +60,7 @@ pub fn KnownHostsCard() -> impl IntoView {
             {move || {
                 let list = hosts.get();
                 if list.is_empty() {
-                    return view! { <p class="px-5 py-4 text-sm text-muted-foreground">"Noch keine Server-Schlüssel gespeichert."</p> }.into_any();
+                    return view! { <EmptyState icon="KeyRound" title="Noch keine Server-Schlüssel" hint="Beim ersten Verbinden mit einem Server wird sein Schlüssel hier gespeichert."/> }.into_any();
                 }
                 list.into_iter()
                     .map(|h| {

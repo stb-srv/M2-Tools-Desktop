@@ -247,10 +247,10 @@ pub fn Dashboard() -> impl IntoView {
             </Show>
 
             <Show when=move || unpack_needed.get() && !unpack_job.running.get()>
-                <section class="space-y-3 rounded-lg border-2 border-amber-500/60 bg-amber-500/10 p-4">
+                <section class="space-y-3 rounded-lg border-2 border-warning/60 bg-warning/10 p-4">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div class="flex min-w-0 items-start gap-3">
-                            <Icon name="PackageOpen" class="mt-0.5 size-5 shrink-0 text-amber-600"/>
+                            <Icon name="PackageOpen" class="mt-0.5 size-5 shrink-0 text-warning"/>
                             <div>
                                 <div class="text-sm font-semibold">"Client-Dateien sind noch gepackt"</div>
                                 <div class="text-sm text-muted-foreground">
@@ -503,7 +503,7 @@ fn StatusCard(
                 {move || match status.get() {
                     Status::Checking => view! { <span class="text-sm text-muted-foreground">"Prüfe…"</span> }.into_any(),
                     Status::Ok => view! {
-                        <span class="flex items-center gap-1 text-sm text-green-600">
+                        <span class="flex items-center gap-1 text-sm text-success">
                             <Icon name="CheckCircle2" class="size-4"/>
                             "Verbunden"
                         </span>
@@ -534,8 +534,8 @@ fn StatusCard(
 
 fn health_status_icon(status: &str) -> AnyView {
     match status {
-        "ok" => view! { <Icon name="CheckCircle2" class="size-4 shrink-0 text-green-600"/> }.into_any(),
-        "warning" => view! { <Icon name="AlertTriangle" class="size-4 shrink-0 text-amber-500"/> }.into_any(),
+        "ok" => view! { <Icon name="CheckCircle2" class="size-4 shrink-0 text-success"/> }.into_any(),
+        "warning" => view! { <Icon name="AlertTriangle" class="size-4 shrink-0 text-warning"/> }.into_any(),
         "error" => view! { <Icon name="XCircle" class="size-4 shrink-0 text-destructive"/> }.into_any(),
         "skipped" => view! { <Icon name="MinusCircle" class="size-4 shrink-0 text-muted-foreground"/> }.into_any(),
         _ => ().into_any(),

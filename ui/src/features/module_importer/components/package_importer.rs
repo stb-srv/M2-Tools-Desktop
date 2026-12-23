@@ -532,7 +532,7 @@ pub fn PackageImporter(#[prop(into)] on_imported: Callback<()>) -> impl IntoView
                     {(textures > 0).then(|| format!(" (+{textures} Textur(en))"))}
                 </span>
                 <span class={
-                    move || if truncated_cls() { "w-full text-xs text-amber-600" } else { "w-full text-xs text-muted-foreground" }
+                    move || if truncated_cls() { "w-full text-xs text-warning" } else { "w-full text-xs text-muted-foreground" }
                 }>
                     "Anzeigename: " <code>{final_name.clone()}</code>
                     {move || truncated().then(|| format!(" (gekürzt, max. {ITEM_NAME_MAX_BYTES} Zeichen im Client)"))}
@@ -578,7 +578,7 @@ pub fn PackageImporter(#[prop(into)] on_imported: Callback<()>) -> impl IntoView
                 />
                 {if has_female {
                     view! {
-                        <span class="flex items-center gap-1 text-xs text-green-600">
+                        <span class="flex items-center gap-1 text-xs text-success">
                             <Icon name="CheckCircle2" class="size-3.5"/>
                             " 3D-Modell wird automatisch verknüpft"
                         </span>
@@ -587,7 +587,7 @@ pub fn PackageImporter(#[prop(into)] on_imported: Callback<()>) -> impl IntoView
                 } else if has_male {
                     view! {
                         <span
-                            class="flex items-center gap-1 text-xs text-amber-600"
+                            class="flex items-center gap-1 text-xs text-warning"
                             title="Männliche Körpermodelle sind clientseitig fest kodiert (kein Datei-basiertes Mapping vorhanden) - nur Icon + Item werden angelegt."
                         >
                             <Icon name="AlertTriangle" class="size-3.5"/>
@@ -609,7 +609,7 @@ pub fn PackageImporter(#[prop(into)] on_imported: Callback<()>) -> impl IntoView
         let effect_dirs = scan.effect_dirs.len();
         view! {
             {(!scan.notices.is_empty()).then(|| view! {
-                <div class="space-y-1 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400">
+                <div class="space-y-1 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm text-warning">
                     {scan.notices.iter().map(|n| view! {
                         <p class="flex items-start gap-2"><Icon name="Info" class="mt-0.5 size-4 shrink-0"/> " " {n.clone()}</p>
                     }).collect_view()}
@@ -747,7 +747,7 @@ pub fn PackageImporter(#[prop(into)] on_imported: Callback<()>) -> impl IntoView
                 </p>
                 <ReferenceItemPicker on_pick=Callback::new(move |i: ItemProtoInput| ref_item.set(Some(i)))/>
                 {move || ref_item.get().map(|r| view! {
-                    <p class="text-xs text-green-600">
+                    <p class="text-xs text-success">
                         "Übernommen von "
                         <strong>{if r.locale_name.is_empty() { r.name.clone() } else { r.locale_name.clone() }}</strong>
                         " (vnum " {r.vnum} "). "
@@ -794,7 +794,7 @@ pub fn PackageImporter(#[prop(into)] on_imported: Callback<()>) -> impl IntoView
                     <p class="text-xs text-muted-foreground">
                         "Waffe: Schaden min/max + Zusatz-Angriffskraft wachsen. Rüstung: Magie-/Verteidigung + Zusatz-Verteidigung wachsen (das 3D-Modell bleibt über die ganze Kette gleich). Ohne gewähltes Referenz-Item bleibt die Basis 0 - dann wächst auch nichts. "
                         {move || ref_item.with(|r| r.is_none()).then(|| view! {
-                            <span class="text-amber-600">"Aktuell kein Referenz-Item gewählt."</span>
+                            <span class="text-warning">"Aktuell kein Referenz-Item gewählt."</span>
                         })}
                     </p>
                     <p class="text-xs text-muted-foreground">
@@ -854,7 +854,7 @@ pub fn PackageImporter(#[prop(into)] on_imported: Callback<()>) -> impl IntoView
 
                 {move || batch_error.get().map(|e| view! { <p class="whitespace-pre-wrap text-sm text-destructive">{e}</p> })}
                 {move || batch_done.get().map(|d| view! {
-                    <p class="flex items-center gap-1 text-sm text-green-600">
+                    <p class="flex items-center gap-1 text-sm text-success">
                         <Icon name="CheckCircle2" class="size-4"/>
                         " " {d.len()} " Item(s) angelegt: vnums " {join_vnums(&d)}
                     </p>
@@ -903,14 +903,14 @@ pub fn PackageImporter(#[prop(into)] on_imported: Callback<()>) -> impl IntoView
                                 <code>"refine_proto"</code> " nur beim Serverstart aus der DB geladen wird"
                             </li>
                         })}
-                        <li class=if has_desc { "" } else { "text-amber-600" }>
+                        <li class=if has_desc { "" } else { "text-warning" }>
                             {if has_desc {
                                 "Beschreibung wird als itemdesc.txt-Eintrag geschrieben"
                             } else {
                                 "Keine Beschreibung eingetragen - Item bleibt im Client ohne Tooltip-Text"
                             }}
                         </li>
-                        <li class=if r.is_some() { "" } else { "text-amber-600" }>
+                        <li class=if r.is_some() { "" } else { "text-warning" }>
                             {match &r {
                                 Some(r) => format!(
                                     "Werte werden von \"{}\" (vnum {}) übernommen",

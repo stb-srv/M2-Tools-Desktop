@@ -319,7 +319,7 @@ pub fn BuildDeploy() -> impl IntoView {
                 </Button>
             </div>
 
-            <div class="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400">
+            <div class="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm text-warning">
                 <Icon name="AlertTriangle" class="mt-0.5 size-4 shrink-0"/>
                 <span>
                     "Diese Aktion betrifft "<strong>"ALLE Channels und den Login-Server gleichzeitig"</strong>
@@ -373,7 +373,7 @@ pub fn BuildDeploy() -> impl IntoView {
                     "Sauber neu bauen (gmake clean vor jedem Ziel)"
                 </label>
                 <Show when=move || targets.with(|t| t.as_ref().is_some_and(|t| selected.with(|s| s.len() < t.libs.len() + t.bins.len())))>
-                    <p class="flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400">
+                    <p class="flex items-center gap-1 text-xs text-warning">
                         <Icon name="AlertTriangle" class="size-3.5 shrink-0"/>
                         "Bei Teil-Builds können veraltete .a-Bibliotheken verlinkt werden — im Zweifel alles auswählen."
                     </p>
@@ -384,8 +384,8 @@ pub fn BuildDeploy() -> impl IntoView {
                 </Button>
 
                 <Show when=move || build_ok.get() == Some(true)>
-                    <div class="space-y-2 rounded-md border border-green-500/40 bg-green-500/10 p-3">
-                        <p class="flex items-center gap-1 text-sm text-green-700 dark:text-green-400">
+                    <div class="space-y-2 rounded-md border border-success/40 bg-success/10 p-3">
+                        <p class="flex items-center gap-1 text-sm text-success">
                             <Icon name="CheckCircle2" class="size-4"/>
                             " Bauen erfolgreich."
                         </p>
@@ -429,7 +429,7 @@ pub fn BuildDeploy() -> impl IntoView {
                         <h2 class="text-sm font-medium text-muted-foreground">"Letztes Ergebnis"</h2>
                         {match r.success {
                             Some(true) => view! {
-                                <p class="flex items-center gap-1 text-sm text-green-700 dark:text-green-400">
+                                <p class="flex items-center gap-1 text-sm text-success">
                                     <Icon name="CheckCircle2" class="size-4"/>
                                     {format!(" Live-Prüfung erfolgreich ({}, #{}).", r.kind, r.id)}
                                 </p>
@@ -480,7 +480,7 @@ pub fn BuildDeploy() -> impl IntoView {
                                             </span>
                                             <span class="text-xs text-muted-foreground">{format_date(&h.created_at)}</span>
                                             <span class="text-xs text-muted-foreground">{h.targets.join(", ")}</span>
-                                            {(h.success == Some(true)).then(|| view! { <Icon name="CheckCircle2" class="size-3.5 text-green-600"/> })}
+                                            {(h.success == Some(true)).then(|| view! { <Icon name="CheckCircle2" class="size-3.5 text-success"/> })}
                                             {(h.success == Some(false)).then(|| view! { <Icon name="XCircle" class="size-3.5 text-destructive"/> })}
                                         </div>
                                         {h.note.clone().filter(|n| !n.is_empty()).map(|n| view! { <p class="truncate text-xs text-muted-foreground">{n}</p> })}

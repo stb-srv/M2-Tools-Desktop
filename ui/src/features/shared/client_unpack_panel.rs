@@ -160,7 +160,7 @@ pub fn ClientUnpackPanel(#[prop(into)] client_path: Signal<String>) -> impl Into
                     <p class="text-sm">
                         {if pending {
                             view! {
-                                <span class="flex items-center gap-1.5 text-amber-600">
+                                <span class="flex items-center gap-1.5 text-warning">
                                     <Icon name="AlertTriangle" class="size-4"/>
                                     "Icons/Texte sind noch gepackt - ohne Entpacken bleiben Item-Icons leer."
                                 </span>
@@ -168,7 +168,7 @@ pub fn ClientUnpackPanel(#[prop(into)] client_path: Signal<String>) -> impl Into
                             .into_any()
                         } else {
                             view! {
-                                <span class="flex items-center gap-1.5 text-green-600">
+                                <span class="flex items-center gap-1.5 text-success">
                                     <Icon name="CheckCircle2" class="size-4"/>
                                     "Icons und Texte liegen entpackt vor."
                                 </span>
@@ -225,7 +225,7 @@ pub fn ClientUnpackPanel(#[prop(into)] client_path: Signal<String>) -> impl Into
                                             </span>
                                             <span class="text-xs text-muted-foreground">{format_size(a.size_bytes)}</span>
                                             {if a.unpacked {
-                                                view! { <span class="w-20 text-right text-xs text-green-600">"entpackt"</span> }.into_any()
+                                                view! { <span class="w-20 text-right text-xs text-success">"entpackt"</span> }.into_any()
                                             } else {
                                                 view! { <span class="w-20 text-right text-xs text-muted-foreground">"gepackt"</span> }.into_any()
                                             }}
@@ -283,7 +283,7 @@ pub fn ClientUnpackPanel(#[prop(into)] client_path: Signal<String>) -> impl Into
                             {r.into_iter()
                                 .map(|x| match x.error {
                                     None => view! {
-                                        <li class="text-green-600">{format!("{}: {} Dateien entpackt", x.name, x.files_copied)}</li>
+                                        <li class="text-success">{format!("{}: {} Dateien entpackt", x.name, x.files_copied)}</li>
                                     }
                                     .into_any(),
                                     Some(e) => view! { <li class="text-destructive">{format!("{}: {e}", x.name)}</li> }.into_any(),

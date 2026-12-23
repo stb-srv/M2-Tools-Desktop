@@ -6,14 +6,14 @@ pub mod duplicates;
 pub mod server_notes;
 pub mod types;
 
-use crate::components::{Button, ButtonSize, ButtonVariant, Icon, Skeleton};
+use crate::components::{Button, ButtonSize, ButtonVariant, Icon, PageHeader, Skeleton};
 use crate::features::shared::drop_chance::real_drop_chance_percent;
 use crate::features::shared::{ChangePreview, EntityRow};
 use crate::store::navigation::{nav, use_section_dirty, EmbeddedModule, Section};
 use crate::tauri::{dialog_open_one, invoke, DialogFilter, OpenDialogOptions};
 use crate::util::confirm::confirm_discard_if;
 use crate::util::csv::export_rows_as_csv;
-use crate::util::{log_activity, open_manual};
+use crate::util::log_activity;
 use components::shared::{clamp_percent, fmt_num};
 use components::{
     BulkEditPanel, BulkEditParams, CreateMobModal, DuplicatesModal, GroupSidebar, ItemPickerModal, MobDetailPanel, ReverseLookupModal,
@@ -439,20 +439,12 @@ pub fn MobDropEditor() -> impl IntoView {
             <div class="flex h-full flex-col gap-3">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2">
-                        <h1 class="text-2xl font-semibold">"Mob Drop Editor"</h1>
-                        <Button
-                            variant=ButtonVariant::Ghost
-                            size=ButtonSize::IconSm
-                            title="Hilfe zu diesem Modul"
-                            on_click=move |_| open_manual(Some(EmbeddedModule::MobDropEditor.into()))
-                        >
-                            <Icon name="HelpCircle" class="size-4"/>
-                        </Button>
+                        <PageHeader module=EmbeddedModule::MobDropEditor title="Mob Drop Editor".to_string()/>
                         <ServerInfoPopover/>
                     </div>
                     <div class="flex items-center gap-2">
                         {move || save_ok.get().map(|ok| view! {
-                            <span class="flex items-center gap-1 text-sm text-green-600">
+                            <span class="flex items-center gap-1 text-sm text-success">
                                 <Icon name="CheckCircle2" class="size-4"/>
                                 " "
                                 {ok}
@@ -513,7 +505,7 @@ pub fn MobDropEditor() -> impl IntoView {
                     duplicate_items.with(|d| !d.is_empty()) || duplicate_mobs.with(|d| !d.is_empty())
                         || numbering_issues.with(|n| !n.is_empty())
                 }>
-                    <div class="flex items-center justify-between gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-sm text-amber-700 dark:text-amber-400">
+                    <div class="flex items-center justify-between gap-2 rounded-md border border-warning/40 bg-warning/10 p-2 text-sm text-warning">
                         <span class="flex items-center gap-2">
                             <Icon name="Copy" class="size-4 shrink-0"/>
                             {move || {
@@ -740,7 +732,7 @@ pub fn MobDropEditor() -> impl IntoView {
         .into_any(),
         ViewMode::Error => view! {
             <div class="max-w-md space-y-3">
-                <h1 class="text-2xl font-semibold">"Mob Drop Editor"</h1>
+                <PageHeader module=EmbeddedModule::MobDropEditor title="Mob Drop Editor".to_string()/>
                 <p class="text-sm text-destructive">{move || load_error.get().unwrap_or_default()}</p>
                 <div class="flex gap-2">
                     <Button on_click=move |_| reload()>"Erneut versuchen"</Button>

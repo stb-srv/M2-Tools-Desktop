@@ -18,7 +18,7 @@ pub fn PasswordInput(
                 placeholder=move || placeholder.get()
                 class="w-full rounded-md border border-border bg-background px-3 py-2 pr-8 text-sm"
             />
-            <button
+            <button title="Passwort anzeigen/verbergen" aria-label="Passwort anzeigen/verbergen"
                 type="button"
                 tabindex="-1"
                 on:click=move |_| visible.update(|v| *v = !*v)

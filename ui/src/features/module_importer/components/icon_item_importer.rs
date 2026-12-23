@@ -441,7 +441,7 @@ pub fn IconItemImporter(#[prop(into)] on_imported: Callback<()>) -> impl IntoVie
                             </Field>
                         </div>
                         {move || row_hint().filter(|r| r.description.trim().is_empty() && r.summary.trim().is_empty()).map(|_| view! {
-                            <p class="flex items-start gap-2 text-xs text-amber-600">
+                            <p class="flex items-start gap-2 text-xs text-warning">
                                 <Icon name="Info" class="mt-0.5 size-3.5 shrink-0"/>
                                 "Ohne Beschreibung bleibt das Item im Client ohne Tooltip-Text."
                             </p>
@@ -459,7 +459,7 @@ pub fn IconItemImporter(#[prop(into)] on_imported: Callback<()>) -> impl IntoVie
                                 x.ref_item = Some(item);
                             })))/>
                             {move || row_ref().and_then(|r| r.ref_item).map(|ri| view! {
-                                <p class="text-xs text-green-600">
+                                <p class="text-xs text-success">
                                     "Übernommen von "
                                     <strong>{if ri.locale_name.is_empty() { ri.name.clone() } else { ri.locale_name.clone() }}</strong>
                                     " (vnum " {ri.vnum} ")."
@@ -481,7 +481,7 @@ pub fn IconItemImporter(#[prop(into)] on_imported: Callback<()>) -> impl IntoVie
                                 }
                                 .into_any(),
                                 None => view! {
-                                    <p class="flex items-start gap-2 rounded-md bg-amber-500/10 p-2 text-xs text-amber-700 dark:text-amber-400">
+                                    <p class="flex items-start gap-2 rounded-md bg-warning/10 p-2 text-xs text-warning">
                                         <Icon name="AlertTriangle" class="mt-0.5 size-3.5 shrink-0"/>
                                         "Für diesen Item-Typ ist die Bedeutung von value0-5 (noch) nicht verifiziert - hängt vom Typ und Subtyp ab. Am zuverlässigsten: Werte über „Referenz-Item übernehmen\" oben von einem existierenden Item desselben Typs holen, statt zu raten."
                                     </p>
@@ -659,7 +659,7 @@ pub fn IconItemImporter(#[prop(into)] on_imported: Callback<()>) -> impl IntoVie
 
                 {move || batch_error.get().map(|e| view! { <p class="whitespace-pre-wrap text-sm text-destructive">{e}</p> })}
                 {move || batch_done.get().map(|d| view! {
-                    <p class="flex items-center gap-1 text-sm text-green-600">
+                    <p class="flex items-center gap-1 text-sm text-success">
                         <Icon name="CheckCircle2" class="size-4"/>
                         " " {d.len()} " Item(s) angelegt: vnums " {join_vnums(&d)}
                     </p>

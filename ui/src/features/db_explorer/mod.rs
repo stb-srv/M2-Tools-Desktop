@@ -337,7 +337,7 @@ pub fn DbExplorer() -> impl IntoView {
                                         {move || format!(" Zeilen · Seite {}/{}", page.get() + 1, pages())}
                                     </span>
                                     <div class="flex gap-1">
-                                        <Button
+                                        <Button title="Vorherige Seite"
                                             variant=ButtonVariant::Outline
                                             size=ButtonSize::IconSm
                                             on_click=move |_| page.update(|p| *p = (*p - 1).max(0))
@@ -345,7 +345,7 @@ pub fn DbExplorer() -> impl IntoView {
                                         >
                                             <Icon name="ChevronLeft" class="size-4"/>
                                         </Button>
-                                        <Button
+                                        <Button title="Nächste Seite"
                                             variant=ButtonVariant::Outline
                                             size=ButtonSize::IconSm
                                             on_click=move |_| {

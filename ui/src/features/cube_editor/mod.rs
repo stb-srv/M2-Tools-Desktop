@@ -1,7 +1,7 @@
 //! Cube-Editor: Rezepte aus `cube.txt` bearbeiten (Portierung von
 //! `src/features/cube-editor`).
 
-use crate::components::{toast, Button, ButtonSize, ButtonVariant, Icon, PageHeader};
+use crate::components::{toast, Button, ButtonSize, ButtonVariant, EmptyState, Icon, PageHeader};
 use crate::features::regen_editor::num_input::{js_number_string, NumInput};
 use crate::features::shared::{EntityBrowser, EntityKind, EntityRow};
 use crate::store::navigation::{report_section_dirty, Section};
@@ -308,7 +308,7 @@ pub fn CubeEditor() -> impl IntoView {
                 "Bearbeitet " <code>"cube.txt"</code>
                 " - die Rezepte für das \"Cube\" (Verwandlung/Kombination) an einem NPC: bestimmte NPCs nehmen Material-Items entgegen und geben mit einer Erfolgschance eine Belohnung zurück, optional gegen Gold."
             </p>
-            <p class="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400">
+            <p class="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm text-warning">
                 <Icon name="Info" class="mt-0.5 size-4 shrink-0"/>
                 <span>
                     "Anders als der Kisten-/Aufwertungs-Editor braucht " <code>"cube.txt"</code>
@@ -353,7 +353,7 @@ pub fn CubeEditor() -> impl IntoView {
                 <div class="flex gap-4">
                     <div class="w-64 shrink-0 space-y-1 rounded-lg border border-border p-2">
                         <Show when=move || recipes.with(|r| r.as_ref().is_some_and(|v| v.is_empty()))>
-                            <p class="p-2 text-sm text-muted-foreground">"Keine Rezepte."</p>
+                            <EmptyState icon="Wand2" title="Keine Rezepte" hint="Oben mit „Neues Rezept“ anlegen." compact=true/>
                         </Show>
                         {move || {
                             recipes

@@ -475,7 +475,7 @@ pub fn ServerControl() -> impl IntoView {
                                 <div class="max-h-64 space-y-1 overflow-auto rounded-md border border-border p-1">
                                     {(n == 0).then(|| view! { <p class="p-2 text-sm text-muted-foreground">"Keine Treffer."</p> })}
                                     {(n >= 500).then(|| view! {
-                                        <p class="p-1 text-xs text-amber-600">"500 Treffer erreicht - Ergebnis wurde begrenzt, ggf. genauer eingrenzen."</p>
+                                        <p class="p-1 text-xs text-warning">"500 Treffer erreicht - Ergebnis wurde begrenzt, ggf. genauer eingrenzen."</p>
                                     })}
                                     {hits.into_iter().map(|hit| view! {
                                         <div class="rounded-md px-2 py-1 text-xs hover:bg-muted">
